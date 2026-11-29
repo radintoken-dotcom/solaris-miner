@@ -23,6 +23,17 @@
             100% { --neon-angle: 360deg; }
         }
 
+        @keyframes splashFadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; pointer-events: none; }
+        }
+
+        @keyframes splashProgress {
+            0% { width: 8%; }
+            50% { width: 68%; }
+            100% { width: 100%; }
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
@@ -149,9 +160,61 @@
         }
 
         #solaris-splash-screen {
-            display: none !important;
-            visibility: hidden !important;
-            pointer-events: none !important;
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #090c12;
+            background-image: var(--splash-img);
+            background-position: center center;
+            background-size: cover;
+            background-repeat: no-repeat;
+            z-index: 200000;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 28px 24px 44px;
+            transition: opacity 0.35s ease;
+        }
+
+        #solaris-splash-screen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splash-loading-box {
+            width: min(84vw, 320px);
+            background: rgba(9, 12, 18, 0.72);
+            border: 1px solid rgba(250, 204, 21, 0.5);
+            border-radius: 16px;
+            padding: 10px 14px;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+        }
+
+        .splash-loading-text {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #fef08a;
+            text-align: center;
+            margin-bottom: 7px;
+            letter-spacing: 0.4px;
+        }
+
+        .splash-progress-track {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .splash-progress-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #eab308, #a3e635);
+            animation: splashProgress 1.6s ease-out forwards;
         }
 
         tc-root,
@@ -1604,7 +1667,14 @@
     </style>
 </head>
 <body>
-    <div id="solaris-splash-screen" aria-hidden="true"></div>
+    <div id="solaris-splash-screen" aria-label="Loading Solaris">
+        <div class="splash-loading-box">
+            <div class="splash-loading-text">LOADING SOLARIS...</div>
+            <div class="splash-progress-track">
+                <div class="splash-progress-fill"></div>
+            </div>
+        </div>
+    </div>
 
     <div id="lang-menu-backdrop" class="lang-menu-backdrop" onclick="closeLanguageMenu()"></div>
     <div id="lang-dropdown-menu" class="lang-dropdown-menu solaris-glass-surface" role="menu">
@@ -2115,13 +2185,24 @@
         const DAILY_REWARD_STORAGE_KEY = "solaris_daily_reward_v1";
 
         const TEST_MODE = true;
+        let splashDismissed = false;
 
-        function ensureAppFullyUnlocked() {
+        function dismissSplashScreen() {
+            if (splashDismissed) return;
+            splashDismissed = true;
             const splashEl = document.getElementById("solaris-splash-screen");
-            if (splashEl) splashEl.remove();
+            if (!splashEl) return;
+            splashEl.classList.add("fade-out");
+            setTimeout(() => {
+                if (splashEl && splashEl.parentNode) splashEl.remove();
+            }, 380);
+        }
+
+        function ensureAppReady() {
             document.body.style.overflow = "auto";
             document.body.style.touchAction = "auto";
             syncSpinScreenLockState();
+            setTimeout(dismissSplashScreen, 1300);
         }
 
         const wheelWeightedPool = [
@@ -3099,15 +3180,13 @@
             document.documentElement.style.setProperty("--wheel-bg-img", `url("${WHEEL_BG_IMAGE_URL}")`);
             document.documentElement.style.setProperty("--upgrade-tile-img", `url("${UPGRADE_TILE_IMAGE_URL}")`);
 
-            ensureAppFullyUnlocked();
-
             document.addEventListener("touchmove", (ev) => {
                 if (isSpinTabCurrentlyActive()) ev.preventDefault();
             }, { passive: false });
 
             initTelegramData();
             loadState();
-            ensureAppFullyUnlocked();
+            ensureAppReady();
 
             tonConnectUI.uiOptions = { buttonRootId: "ton-connect-button-container" };
             tonConnectUI.onStatusChange(async (wallet) => {
@@ -4141,28 +4220,6 @@
                 `✅ خالص واریزی: ${record.net.toLocaleString()} SLR\n` +
                 `🏦 هولد ولت: ${Math.floor(state.walletHold || 0).toLocaleString()} SLR\n` +
                 `🕒 تاریخ: ${record.date}`;
-
-            try {
-                if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.sendData === "function") {
-                    window.Telegram.WebApp.sendData(JSON.stringify({
-                        action: "withdraw_slr",
-                        testMode: TEST_MODE,
-                        token: "SLR",
-                        contractAddress: slrTokenAddress,
-                        telegramId: String(state.telegramId || ""),
-                        userName: String(state.userName || ""),
-                        username: usernameText,
-                        walletAddress: exactWallet,
-                        address: exactWallet,
-                        amount: record.amount,
-                        fee: record.fee,
-                        net: record.net,
-                        walletHold: Math.floor(state.walletHold || 0),
-                        date: record.date,
-                        message: pvText
-                    }));
-                }
-            } catch (e) {}
 
             if (!ADMIN_WITHDRAW_WEBHOOK_URL) return;
             const payload = {
