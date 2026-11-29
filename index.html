@@ -23,7 +23,6 @@
             100% { --neon-angle: 360deg; }
         }
 
-        /* رفت و برگشت نور طلایی نئونی از حرف S تا حرف R */
         @keyframes solarisBeamPingPong {
             0%, 100% {
                 background-position: 0% 50%;
@@ -202,7 +201,7 @@
             background-position: center center;
             background-size: cover;
             background-repeat: no-repeat;
-            transition: opacity 0.45s ease, visibility 0.45s ease;
+            transition: opacity 0.35s ease, visibility 0.35s ease;
         }
 
         .solaris-splash-screen::before {
@@ -214,9 +213,10 @@
         }
 
         .solaris-splash-screen.hidden {
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
+            display: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
         }
 
         .splash-bottom-loader {
@@ -264,7 +264,7 @@
             position: fixed;
             inset: 0;
             z-index: 100000;
-            display: none;
+            display: none !important;
             flex-direction: column;
             align-items: center;
             justify-content: flex-start;
@@ -276,7 +276,7 @@
         }
 
         .mid-load-lock-overlay.active {
-            display: flex;
+            display: flex !important;
         }
 
         .lock-top-lang-bar {
@@ -1936,8 +1936,8 @@
         }
     </style>
 </head>
-<body class="splash-locked">
-    <div id="solaris-splash-screen" class="solaris-splash-screen">
+<body>
+    <div id="solaris-splash-screen" class="solaris-splash-screen hidden">
         <div id="mid-load-lock-overlay" class="mid-load-lock-overlay" aria-live="polite">
             <div class="lock-top-lang-bar solaris-glass-surface">
                 <span class="lock-lang-title" id="lock-top-lang-heading">Language</span>
@@ -2508,300 +2508,75 @@
         const WALLET_VERIFY_TON = 0.05;
         const SWAP_FEE_TON = 0.05;
         const DEFAULT_SWAP_SLR_PER_TON = 1000;
-        const WITHDRAW_FEE_SLR = 0; // تستی: کارمزد صفر تا راحت برداشت تست شود (حالت اصلی: 1000)
+        const WITHDRAW_FEE_SLR = 0;
         const ONE_DAY_MS = 24 * 60 * 60 * 1000;
         const SPIN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
         const SPIN_COOLDOWN_STORAGE_KEY = "solaris_spin_cooldown_until_v1";
         const DAILY_REWARD_STORAGE_KEY = "solaris_daily_reward_v1";
 
-        /* حالت تستی: غیرفعال کردن موقت قفل ۲۰ روزه، تایید ولت ۰.۰۵، هولد ۵۰۰۰ و حداقل برداشت ۲۰۰۰۰ */
+        /* قفل اصلی (قفل ۲۰ روزه / پیش‌لانچ) کاملاً غیرفعال شد */
         const TEST_MODE = true;
-        const PRELAUNCH_LOCK_ACTIVE = false; // قبلاً true بود؛ برای تست موقتاً false شد
+        const PRELAUNCH_LOCK_ACTIVE = false;
 
         const LOCK_DAYS_COUNT = 20;
         const MID_LOAD_TARGET_END_KEY = "solaris_mid_load_countdown_end_v20d";
         const MID_LOAD_DURATION_MS = LOCK_DAYS_COUNT * ONE_DAY_MS;
 
-        const lockScreenTexts = {
-            "en-us": {
-                dir: "ltr",
-                langHeading: "Language",
-                pill: "🔒 ACCESS LOCKED • 50% LOADED",
-                title: "Coming Soon: Under Update & Listing Solaris $ SLR on STON.fi",
-                timerCaption: "⏳ Solaris $ SLR Countdown (20 Days)",
-                days: "Days",
-                hours: "Hours",
-                mins: "Minutes",
-                secs: "Seconds",
-                refTitle: "🔗 Your Personal Referral Link",
-                refBonus: "+100 SLR / Friend",
-                copyBtn: "📋 Copy Link",
-                shareBtn: "🚀 Share",
-                copiedMsg: "✅ Your personal referral link has been copied!",
-                shareText: "☀️ Coming Soon: Under Update & Listing Solaris $ SLR on STON.fi!\nJoin with my personal referral link:\n"
-            },
-            ru: {
-                dir: "ltr",
-                langHeading: "Language",
-                pill: "🔒 ДОСТУП ЗАКРЫТ • 50% LOADED",
-                title: "Скоро: идёт обновление и листинг Solaris $ SLR на STON.fi",
-                timerCaption: "⏳ Обратный отсчёт Solaris $ SLR (20 дней)",
-                days: "Days",
-                hours: "Hours",
-                mins: "Minutes",
-                secs: "Seconds",
-                refTitle: "🔗 Your Personal Referral Link",
-                refBonus: "+100 SLR / Friend",
-                copyBtn: "📋 Copy Link",
-                shareBtn: "🚀 Share",
-                copiedMsg: "✅ Реферальная ссылка скопирована!",
-                shareText: "☀️ Скоро: обновление и листинг Solaris $ SLR на STON.fi!\nПрисоединяйтесь по моей ссылке:\n"
-            },
-            zh: {
-                dir: "ltr",
-                langHeading: "Language",
-                pill: "🔒 访问已锁定 • 50% LOADED",
-                title: "即将推出：正在更新并在 STON.fi 上架 Solaris $ SLR",
-                timerCaption: "⏳ Solaris $ SLR 倒计时（20 天）",
-                days: "Days",
-                hours: "Hours",
-                mins: "Minutes",
-                secs: "Seconds",
-                refTitle: "🔗 Your Personal Referral Link",
-                refBonus: "+100 SLR / Friend",
-                copyBtn: "📋 Copy Link",
-                shareBtn: "🚀 Share",
-                copiedMsg: "✅ 专属邀请链接已复制！",
-                shareText: "☀️ 即将推出：正在更新并在 STON.fi 上架 Solaris $ SLR！\n通过我的邀请链接加入：\n"
-            },
-            de: {
-                dir: "ltr",
-                langHeading: "Language",
-                pill: "🔒 ZUGRIFF GESPERRT • 50% LOADED",
-                title: "Demnächst: Update läuft & Listing von Solaris $ SLR auf STON.fi",
-                timerCaption: "⏳ Solaris $ SLR Countdown (20 Tage)",
-                days: "Days",
-                hours: "Hours",
-                mins: "Minutes",
-                secs: "Seconds",
-                refTitle: "🔗 Your Personal Referral Link",
-                refBonus: "+100 SLR / Friend",
-                copyBtn: "📋 Copy Link",
-                shareBtn: "🚀 Share",
-                copiedMsg: "✅ Dein persönlicher Einladungslink wurde kopiert!",
-                shareText: "☀️ Demnächst: Update & Listing von Solaris $ SLR auf STON.fi!\nTritt über meinen Einladungslink bei:\n"
-            },
-            hi: {
-                dir: "ltr",
-                langHeading: "Language",
-                pill: "🔒 एक्सेस लॉक • 50% LOADED",
-                title: "जल्द आ रहा है: अपडेट जारी और STON.fi पर Solaris $ SLR की लिस्टिंग",
-                timerCaption: "⏳ Solaris $ SLR काउंटडाउन (20 दिन)",
-                days: "Days",
-                hours: "Hours",
-                mins: "Minutes",
-                secs: "Seconds",
-                refTitle: "🔗 Your Personal Referral Link",
-                refBonus: "+100 SLR / Friend",
-                copyBtn: "📋 Copy Link",
-                shareBtn: "🚀 Share",
-                copiedMsg: "✅ आपका रेफरल लिंक कॉपी हो गया!",
-                shareText: "☀️ जल्द आ रहा है: अपडेट और STON.fi पर Solaris $ SLR की लिस्टिंग!\nमेरे लिंक से जुड़ें:\n"
-            },
-            fa: {
-                dir: "rtl",
-                langHeading: "Language",
-                pill: "🔒 قفل دسترسی • 50% LOADED",
-                title: "بزودی در حال بروز رسانی و لیست توکن Solaris $ SLR در STON.fi",
-                timerCaption: "⏳ شمارش معکوس ۲۰ روزه Solaris $ SLR",
-                days: "Days",
-                hours: "Hours",
-                mins: "Minutes",
-                secs: "Seconds",
-                refTitle: "🔗 Your Personal Referral Link",
-                refBonus: "+100 SLR / Friend",
-                copyBtn: "📋 Copy Link",
-                shareBtn: "🚀 Share",
-                copiedMsg: "✅ لینک دعوت اختصاصی شما کپی شد!",
-                shareText: "☀️ بزودی در حال بروز رسانی و لیست توکن Solaris $ SLR در STON.fi!\nبا لینک اختصاصی من وارد شو:\n"
-            }
-        };
-
         let splashProgressInterval = null;
         let lockCountdownInterval = null;
         let midLoadLockTriggered = false;
 
-        function getLockPack() {
-            return lockScreenTexts[state.lang] || lockScreenTexts["en-us"];
-        }
-
-        function renderLockScreenLanguage() {
-            const lPack = getLockPack();
-            const langMeta = i18n[state.lang] || i18n["en-us"];
-
-            const flagEl = document.getElementById("lock-current-flag");
-            const nameEl = document.getElementById("lock-current-name");
-            const headingEl = document.getElementById("lock-top-lang-heading");
-            if (flagEl) flagEl.innerText = langMeta.flag || "🇺🇸";
-            if (nameEl) nameEl.innerText = langMeta.shortName || "United States";
-            if (headingEl) headingEl.innerText = lPack.langHeading;
-
-            const pillEl = document.getElementById("lock-status-pill");
-            const titleEl = document.getElementById("lock-main-title");
-            const capEl = document.getElementById("lock-timer-caption");
-            const refTitleEl = document.getElementById("lock-ref-title");
-            const refBonusEl = document.getElementById("lock-ref-bonus-badge");
-            const copyBtnEl = document.getElementById("lock-copy-btn");
-            const shareBtnEl = document.getElementById("lock-share-btn");
-            const cardEl = document.getElementById("mid-load-lock-card");
-
-            if (pillEl) pillEl.innerText = lPack.pill;
-            if (titleEl) titleEl.innerText = lPack.title;
-            if (capEl) capEl.innerText = lPack.timerCaption;
-            if (refTitleEl) refTitleEl.innerText = lPack.refTitle;
-            if (refBonusEl) refBonusEl.innerText = lPack.refBonus;
-            if (copyBtnEl) copyBtnEl.innerText = lPack.copyBtn;
-            if (shareBtnEl) shareBtnEl.innerText = lPack.shareBtn;
-            if (cardEl) cardEl.style.direction = lPack.dir;
-        }
-
-        function getMidLoadCountdownTargetMs() {
-            let target = 0;
-            try {
-                target = Number(localStorage.getItem(MID_LOAD_TARGET_END_KEY)) || 0;
-            } catch (e) {}
-            const now = Date.now();
-            if (!target || target <= now) {
-                target = now + MID_LOAD_DURATION_MS;
-                try {
-                    localStorage.setItem(MID_LOAD_TARGET_END_KEY, String(target));
-                } catch (e) {}
+        function forceUnlockMainApp() {
+            midLoadLockTriggered = false;
+            if (splashProgressInterval) {
+                clearInterval(splashProgressInterval);
+                splashProgressInterval = null;
             }
-            return target;
-        }
-
-        function updateMidLoadCountdownDisplay() {
-            const target = getMidLoadCountdownTargetMs();
-            const diffSec = Math.max(0, Math.floor((target - Date.now()) / 1000));
-            const days = Math.floor(diffSec / 86400);
-            const hours = Math.floor((diffSec % 86400) / 3600);
-            const mins = Math.floor((diffSec % 3600) / 60);
-            const secs = diffSec % 60;
-            const pad2 = n => String(n).padStart(2, "0");
-
-            const dEl = document.getElementById("lock-days");
-            const hEl = document.getElementById("lock-hours");
-            const mEl = document.getElementById("lock-mins");
-            const sEl = document.getElementById("lock-secs");
-
-            if (dEl) dEl.innerText = pad2(days);
-            if (hEl) hEl.innerText = pad2(hours);
-            if (mEl) mEl.innerText = pad2(mins);
-            if (sEl) sEl.innerText = pad2(secs);
-        }
-
-        function syncPersonalRefInLockCard() {
-            const link = `https://t.me/${botUsername}?start=${getUserReferralCode()}`;
-            const lockRefEl = document.getElementById("lock-personal-ref-link");
-            const mainRefEl = document.getElementById("ref-link-box");
-            if (lockRefEl) lockRefEl.innerText = link;
-            if (mainRefEl) mainRefEl.value = link;
-            return link;
-        }
-
-        function copyLockReferralLink() {
-            const link = syncPersonalRefInLockCard();
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(link).catch(() => {});
-            } else {
-                try {
-                    const tmp = document.createElement("textarea");
-                    tmp.value = link;
-                    tmp.style.position = "fixed";
-                    tmp.style.opacity = "0";
-                    document.body.appendChild(tmp);
-                    tmp.select();
-                    document.execCommand("copy");
-                    document.body.removeChild(tmp);
-                } catch (e) {}
+            if (lockCountdownInterval) {
+                clearInterval(lockCountdownInterval);
+                lockCountdownInterval = null;
             }
-            showTransientMessage(getLockPack().copiedMsg);
-        }
 
-        function shareLockReferralLink() {
-            const link = syncPersonalRefInLockCard();
-            const txt = encodeURIComponent(getLockPack().shareText + link);
-            if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
-                window.Telegram.WebApp.openTelegramLink(
-                    `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${txt}`
-                );
-            } else {
-                copyLockReferralLink();
+            const lockOverlay = document.getElementById("mid-load-lock-overlay");
+            if (lockOverlay) {
+                lockOverlay.classList.remove("active");
+                lockOverlay.style.display = "none";
             }
-        }
 
-        function activateMidLoadLockOverlay() {
-            if (!PRELAUNCH_LOCK_ACTIVE) return;
-            midLoadLockTriggered = true;
-            document.body.classList.add("prelaunch-hard-locked");
-
-            const overlay = document.getElementById("mid-load-lock-overlay");
-            if (overlay) {
-                overlay.classList.add("active");
+            const splashEl = document.getElementById("solaris-splash-screen");
+            if (splashEl) {
+                splashEl.classList.add("hidden");
+                splashEl.style.display = "none";
             }
-            syncPersonalRefInLockCard();
-            renderLockScreenLanguage();
-            updateMidLoadCountdownDisplay();
 
-            if (!lockCountdownInterval) {
-                lockCountdownInterval = setInterval(updateMidLoadCountdownDisplay, 1000);
-            }
+            document.body.classList.remove("splash-locked");
+            document.body.classList.remove("prelaunch-hard-locked");
+            document.body.style.overflow = "auto";
+            document.body.style.touchAction = "auto";
+
+            syncSpinScreenLockState();
         }
 
         function startAutoSplashLoader() {
+            if (!PRELAUNCH_LOCK_ACTIVE) {
+                forceUnlockMainApp();
+                return;
+            }
             let pct = 0;
             const fillEl = document.getElementById("solaris-line-fill");
             const textEl = document.getElementById("solaris-loader-text");
 
-            updateMidLoadCountdownDisplay();
-            syncPersonalRefInLockCard();
-
             splashProgressInterval = setInterval(() => {
-                pct += 4;
+                pct += 10;
                 if (pct > 100) pct = 100;
-
                 if (fillEl) fillEl.style.width = pct + "%";
-                if (textEl) {
-                    textEl.innerText = pct >= 50 && PRELAUNCH_LOCK_ACTIVE
-                        ? `LOADING SOLARIS... ${pct}% • LOCKED`
-                        : `LOADING SOLARIS... ${pct}%`;
-                }
-
-                if (pct >= 50 && !midLoadLockTriggered && PRELAUNCH_LOCK_ACTIVE) {
-                    activateMidLoadLockOverlay();
-                }
-
+                if (textEl) textEl.innerText = `LOADING SOLARIS... ${pct}%`;
                 if (pct >= 100) {
                     clearInterval(splashProgressInterval);
                     splashProgressInterval = null;
-                    if (!PRELAUNCH_LOCK_ACTIVE) {
-                        dismissSplashScreen();
-                    }
+                    forceUnlockMainApp();
                 }
-            }, 35);
-        }
-
-        function dismissSplashScreen() {
-            if (PRELAUNCH_LOCK_ACTIVE) {
-                activateMidLoadLockOverlay();
-                return;
-            }
-            const el = document.getElementById("solaris-splash-screen");
-            if (el) el.classList.add("hidden");
-            document.body.classList.remove("splash-locked");
-            document.body.classList.remove("prelaunch-hard-locked");
-            syncSpinScreenLockState();
-            renderSpinView();
+            }, 25);
         }
 
         const wheelWeightedPool = [
@@ -2822,9 +2597,7 @@
             const totalWeight = wheelWeightedPool.reduce((sum, item) => sum + item.weight, 0);
             let roll = Math.random() * totalWeight;
             for (const item of wheelWeightedPool) {
-                if (roll < item.weight) {
-                    return item;
-                }
+                if (roll < item.weight) return item;
                 roll -= item.weight;
             }
             return wheelWeightedPool[0];
@@ -2849,7 +2622,6 @@
         }
 
         function openProfilePhotoModal() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             closeLanguageMenu();
             const avatarSrc = (state.photoUrl && !String(state.photoUrl).includes("dicebear.com"))
                 ? state.photoUrl
@@ -2864,7 +2636,6 @@
         }
 
         function openPrivacyModal() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             closeLanguageMenu();
             document.getElementById("info-modal-title").innerText = "حریم خصوصی";
             document.getElementById("info-modal-body").innerHTML = `
@@ -2891,7 +2662,6 @@
         function formatTonAddressToUQ(rawOrFriendly) {
             const addr = String(rawOrFriendly || "").trim();
             if (!addr) return "";
-
             if (window.TonCoreAddress && typeof window.TonCoreAddress.parse === "function") {
                 try {
                     return window.TonCoreAddress.parse(addr).toString({
@@ -2900,7 +2670,6 @@
                     });
                 } catch (e) {}
             }
-
             if (/^[EU]Q[A-Za-z0-9_-]{46}$/.test(addr)) {
                 return "U" + addr.slice(1);
             }
@@ -2909,12 +2678,8 @@
 
         function getExactConnectedWalletAddress() {
             const liveAddr = tonConnectUI?.account?.address || "";
-            if (liveAddr) {
-                return formatTonAddressToUQ(liveAddr);
-            }
-            if (state.lastWalletAddress) {
-                return formatTonAddressToUQ(state.lastWalletAddress);
-            }
+            if (liveAddr) return formatTonAddressToUQ(liveAddr);
+            if (state.lastWalletAddress) return formatTonAddressToUQ(state.lastWalletAddress);
             return "";
         }
 
@@ -2926,7 +2691,6 @@
             mmix: "https://hub.mmix.io/points?referral_code=3DZ5RW3D"
         };
 
-        /* مقادیر اصلی: MIN_HOLD_SLR = 5000 و حالت اصلی MIN_WITHDRAW_SLR = 20000 */
         const MIN_HOLD_SLR = 5000;
         const MIN_WITHDRAW_SLR = TEST_MODE ? 50 : 20000;
         const STORAGE_CAP_SLR = 10000;
@@ -3413,12 +3177,8 @@
             const streakFromState = Math.max(0, Math.min(dailyRewards.length, Number(state.streak) || 0));
             const lastFromState = Math.max(0, Number(state.lastDailyClaim) || 0);
 
-            if (lastFromKey > lastFromState) {
-                return { streak: streakFromKey, lastDailyClaim: lastFromKey };
-            }
-            if (lastFromState > lastFromKey) {
-                return { streak: streakFromState, lastDailyClaim: lastFromState };
-            }
+            if (lastFromKey > lastFromState) return { streak: streakFromKey, lastDailyClaim: lastFromKey };
+            if (lastFromState > lastFromKey) return { streak: streakFromState, lastDailyClaim: lastFromState };
             return {
                 streak: Math.max(streakFromKey, streakFromState),
                 lastDailyClaim: Math.max(lastFromKey, lastFromState)
@@ -3443,13 +3203,8 @@
             let streak = info.streak;
             const lastClaim = info.lastDailyClaim;
             const now = Date.now();
-
-            if (lastClaim > 0 && now - lastClaim >= ONE_DAY_MS * 2) {
-                streak = 0;
-            }
-            if (streak >= dailyRewards.length && lastClaim > 0 && now - lastClaim >= ONE_DAY_MS) {
-                streak = 0;
-            }
+            if (lastClaim > 0 && now - lastClaim >= ONE_DAY_MS * 2) streak = 0;
+            if (streak >= dailyRewards.length && lastClaim > 0 && now - lastClaim >= ONE_DAY_MS) streak = 0;
             persistDailyReward(streak, lastClaim);
             return { streak, lastDailyClaim: lastClaim };
         }
@@ -3458,10 +3213,7 @@
             const { streak, lastDailyClaim } = syncDailyStreakProgress();
             if (!lastDailyClaim || streak === 0) return 0;
             const elapsed = Date.now() - lastDailyClaim;
-            if (elapsed < ONE_DAY_MS) {
-                return ONE_DAY_MS - elapsed;
-            }
-            return 0;
+            return elapsed < ONE_DAY_MS ? ONE_DAY_MS - elapsed : 0;
         }
 
         function renderDailyRewardCard() {
@@ -3495,9 +3247,7 @@
 
         function readPersistedSpinCooldownUntil() {
             let fromKey = 0;
-            try {
-                fromKey = Number(localStorage.getItem(SPIN_COOLDOWN_STORAGE_KEY)) || 0;
-            } catch (e) {}
+            try { fromKey = Number(localStorage.getItem(SPIN_COOLDOWN_STORAGE_KEY)) || 0; } catch (e) {}
             const fromState = Number(state.spinCooldownUntil) || 0;
             return Math.max(fromKey, fromState);
         }
@@ -3505,17 +3255,13 @@
         function persistSpinCooldownUntil(untilMs) {
             const safeUntil = Math.max(0, Number(untilMs) || 0);
             state.spinCooldownUntil = safeUntil;
-            try {
-                localStorage.setItem(SPIN_COOLDOWN_STORAGE_KEY, String(safeUntil));
-            } catch (e) {}
+            try { localStorage.setItem(SPIN_COOLDOWN_STORAGE_KEY, String(safeUntil)); } catch (e) {}
         }
 
         function getRemainingSpinCooldownMs() {
             const until = readPersistedSpinCooldownUntil();
             const rem = Math.max(0, until - Date.now());
-            if (rem === 0 && until > 0) {
-                persistSpinCooldownUntil(0);
-            }
+            if (rem === 0 && until > 0) persistSpinCooldownUntil(0);
             return rem;
         }
 
@@ -3541,7 +3287,7 @@
         }
 
         function spinCobraWheel() {
-            if (PRELAUNCH_LOCK_ACTIVE || isSpinningWheel) return;
+            if (isSpinningWheel) return;
             const remainingMs = getRemainingSpinCooldownMs();
             if (remainingMs > 0) {
                 showTransientMessage(
@@ -3571,15 +3317,12 @@
             state.wheelRotationDeg = nextRotation;
 
             const discEl = document.getElementById("wheel-disc-wrap");
-            if (discEl) {
-                discEl.style.transform = `rotate(${nextRotation}deg)`;
-            }
+            if (discEl) discEl.style.transform = `rotate(${nextRotation}deg)`;
 
             renderSpinView();
 
             setTimeout(() => {
                 state.lastWheelPrizeLabel = outcome.label;
-
                 if (outcome.reward > 0) {
                     state.balance += outcome.reward;
                     showTransientMessage(
@@ -3594,7 +3337,6 @@
                             : "EMPTY — 24h timer started!"
                     );
                 }
-
                 saveState();
                 isSpinningWheel = false;
                 renderAll();
@@ -3644,9 +3386,7 @@
 
         function getSwapRateSlrPerTon() {
             const pTon = Number(marketState.priceTon) || 0;
-            if (pTon > 0) {
-                return Math.max(1, Math.floor(1 / pTon));
-            }
+            if (pTon > 0) return Math.max(1, Math.floor(1 / pTon));
             return DEFAULT_SWAP_SLR_PER_TON;
         }
 
@@ -3657,9 +3397,7 @@
             if (!inputEl || !outEl) return;
 
             const rate = getSwapRateSlrPerTon();
-            if (rateEl) {
-                rateEl.innerText = `1 TON = ${rate.toLocaleString()} SLR`;
-            }
+            if (rateEl) rateEl.innerText = `1 TON = ${rate.toLocaleString()} SLR`;
 
             const tonAmt = parseFloat(inputEl.value) || 0;
             const estimatedSlr = tonAmt > 0 ? Math.floor(tonAmt * rate) : 0;
@@ -3701,7 +3439,7 @@
         }
 
         async function executeTonToSlrSwap() {
-            if (PRELAUNCH_LOCK_ACTIVE || isSwappingTon) return;
+            if (isSwappingTon) return;
             if (!tonConnectUI.connected || !tonConnectUI.account?.address) {
                 showTransientMessage(t("toastConnectWalletFirst"));
                 return;
@@ -3783,9 +3521,7 @@
 
         function getUserReferralCode() {
             const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
-            if (tgUser?.username) {
-                return `${state.telegramId}_${tgUser.username}`;
-            }
+            if (tgUser?.username) return `${state.telegramId}_${tgUser.username}`;
             return String(state.telegramId || "1007321991");
         }
 
@@ -3818,20 +3554,15 @@
             document.documentElement.style.setProperty("--wheel-bg-img", `url("${WHEEL_BG_IMAGE_URL}")`);
             document.documentElement.style.setProperty("--upgrade-tile-img", `url("${UPGRADE_TILE_IMAGE_URL}")`);
 
+            forceUnlockMainApp();
+
             document.addEventListener("touchmove", (ev) => {
-                if (PRELAUNCH_LOCK_ACTIVE || isSpinTabCurrentlyActive()) {
-                    ev.preventDefault();
-                }
+                if (isSpinTabCurrentlyActive()) ev.preventDefault();
             }, { passive: false });
 
             initTelegramData();
             loadState();
-            syncPersonalRefInLockCard();
-            startAutoSplashLoader();
-
-            if (PRELAUNCH_LOCK_ACTIVE) {
-                activateMidLoadLockOverlay();
-            }
+            forceUnlockMainApp();
 
             tonConnectUI.uiOptions = { buttonRootId: "ton-connect-button-container" };
             tonConnectUI.onStatusChange(async (wallet) => {
@@ -3880,9 +3611,7 @@
             const set = new Set([1]);
             if (TEST_MODE || (state.isVerifiedWallet && state.walletHold > 0)) {
                 crewUnits.forEach(u => {
-                    if (TEST_MODE || state.walletHold >= u.holdReq) {
-                        set.add(u.id);
-                    }
+                    if (TEST_MODE || state.walletHold >= u.holdReq) set.add(u.id);
                 });
             }
             state.ownedCrewIds = Array.from(set).sort((a, b) => a - b);
@@ -3940,9 +3669,7 @@
 
         function buildCleanTrendSeries(currentPrice, changePct, tf) {
             const localPts = getLocalPriceSnapshots();
-            if (localPts.length >= 4) {
-                return localPts.slice(-30);
-            }
+            if (localPts.length >= 4) return localPts.slice(-30);
             const count = 22;
             const nowSec = Math.floor(Date.now() / 1000);
             const stepSec = tf === "1H" ? 180 : tf === "24H" ? 4320 : tf === "7D" ? 30240 : 86400;
@@ -3955,10 +3682,7 @@
                 const r = i / (count - 1);
                 const smoothCurve = Math.pow(r, 1.1) + Math.sin(r * Math.PI) * 0.04;
                 const price = i === count - 1 ? base : start + (base - start) * Math.min(1, smoothCurve);
-                arr.push({
-                    ts: nowSec - (count - 1 - i) * stepSec,
-                    price
-                });
+                arr.push({ ts: nowSec - (count - 1 - i) * stepSec, price });
             }
             return arr;
         }
@@ -3980,14 +3704,10 @@
                         const json = await resp.json();
                         const list = json?.data?.attributes?.ohlcv_list || [];
                         if (Array.isArray(list) && list.length >= 2) {
-                            const parsed = list
-                                .slice()
-                                .reverse()
-                                .map(row => ({
-                                    ts: Number(row[0]) || Math.floor(Date.now() / 1000),
-                                    price: Number(row[4]) || Number(row[1]) || fallbackPrice
-                                }))
-                                .filter(p => p.price > 0);
+                            const parsed = list.slice().reverse().map(row => ({
+                                ts: Number(row[0]) || Math.floor(Date.now() / 1000),
+                                price: Number(row[4]) || Number(row[1]) || fallbackPrice
+                            })).filter(p => p.price > 0);
                             if (parsed.length >= 2) {
                                 marketState.points = parsed;
                                 return;
@@ -4010,15 +3730,8 @@
                     fetch(`https://api.dexscreener.com/latest/dex/tokens/${slrTokenAddress}`)
                 ]);
 
-                let priceUsd = 0;
-                let priceTon = 0;
-                let tonUsd = 0;
-                let change24h = 0;
-                let volume24h = 0;
-                let liquidityUsd = 0;
-                let poolAddress = "";
-                let dsPairUrl = "";
-                let foundPool = false;
+                let priceUsd = 0, priceTon = 0, tonUsd = 0, change24h = 0, volume24h = 0, liquidityUsd = 0;
+                let poolAddress = "", dsPairUrl = "", foundPool = false;
 
                 if (stonAssetRes.status === "fulfilled" && stonAssetRes.value.ok) {
                     const assetJson = await stonAssetRes.value.json();
@@ -4032,20 +3745,16 @@
                 if (stonPoolsRes.status === "fulfilled" && stonPoolsRes.value.ok) {
                     const poolsJson = await stonPoolsRes.value.json();
                     const poolList = poolsJson?.pool_list || [];
-                    const slrPool = poolList.find(p =>
-                        p.token0_address === slrTokenAddress || p.token1_address === slrTokenAddress
-                    );
+                    const slrPool = poolList.find(p => p.token0_address === slrTokenAddress || p.token1_address === slrTokenAddress);
                     if (slrPool) {
                         foundPool = true;
                         poolAddress = slrPool.address || "";
                         liquidityUsd = Number(slrPool.lp_total_supply_usd) || 0;
                         volume24h = Number(slrPool.volume_24h_usd) || 0;
-
                         const isToken0Slr = slrPool.token0_address === slrTokenAddress;
                         const slrReserveRaw = Number(isToken0Slr ? slrPool.reserve0 : slrPool.reserve1) || 0;
                         const otherReserveRaw = Number(isToken0Slr ? slrPool.reserve1 : slrPool.reserve0) || 0;
                         const otherAddr = isToken0Slr ? slrPool.token1_address : slrPool.token0_address;
-
                         if (slrReserveRaw > 0 && otherReserveRaw > 0 && otherAddr === nativeTonAddress) {
                             priceTon = otherReserveRaw / slrReserveRaw;
                         }
@@ -4057,16 +3766,10 @@
                     const rates = ratesJson?.rates || {};
                     const slrRate = rates[slrTokenAddress];
                     const tonRate = rates[nativeTonAddress];
-                    if (tonRate?.prices?.USD) {
-                        tonUsd = Number(tonRate.prices.USD) || 0;
-                    }
+                    if (tonRate?.prices?.USD) tonUsd = Number(tonRate.prices.USD) || 0;
                     if (slrRate) {
-                        if (!priceUsd && slrRate.prices?.USD) {
-                            priceUsd = Number(slrRate.prices.USD) || 0;
-                        }
-                        if (!priceTon && slrRate.prices?.TON) {
-                            priceTon = Number(slrRate.prices.TON) || 0;
-                        }
+                        if (!priceUsd && slrRate.prices?.USD) priceUsd = Number(slrRate.prices.USD) || 0;
+                        if (!priceTon && slrRate.prices?.TON) priceTon = Number(slrRate.prices.TON) || 0;
                         if (slrRate.diff_24h?.USD) {
                             const parsedDiff = parseFloat(String(slrRate.diff_24h.USD).replace("%", "").replace("−", "-"));
                             if (Number.isFinite(parsedDiff)) change24h = parsedDiff;
@@ -4090,11 +3793,8 @@
                     }
                 }
 
-                if (priceTon > 0 && priceUsd === 0 && tonUsd > 0) {
-                    priceUsd = priceTon * tonUsd;
-                } else if (priceUsd > 0 && priceTon === 0 && tonUsd > 0) {
-                    priceTon = priceUsd / tonUsd;
-                }
+                if (priceTon > 0 && priceUsd === 0 && tonUsd > 0) priceUsd = priceTon * tonUsd;
+                else if (priceUsd > 0 && priceTon === 0 && tonUsd > 0) priceTon = priceUsd / tonUsd;
 
                 marketState.priceUsd = priceUsd;
                 marketState.priceTon = priceTon;
@@ -4106,9 +3806,7 @@
                 marketState.hasPoolData = foundPool;
                 marketState.lastUpdated = Date.now();
 
-                if (priceUsd > 0) {
-                    recordLocalPriceSnapshot(priceUsd);
-                }
+                if (priceUsd > 0) recordLocalPriceSnapshot(priceUsd);
 
                 await fetchCandlesForPool(poolAddress, marketState.timeframe, priceUsd, change24h);
                 renderChartView();
@@ -4138,15 +3836,12 @@
         }
 
         function getDirectStonfiPoolOrSwapUrl() {
-            if (marketState.poolAddress) {
-                return `https://app.ston.fi/pools/${marketState.poolAddress}`;
-            }
+            if (marketState.poolAddress) return `https://app.ston.fi/pools/${marketState.poolAddress}`;
             return stonfiSwapTokenUrl;
         }
 
         function openBestLiveChart() {
-            const targetUrl = marketState.dsPairUrl || getDirectStonfiPoolOrSwapUrl();
-            openExternalUrl(targetUrl);
+            openExternalUrl(marketState.dsPairUrl || getDirectStonfiPoolOrSwapUrl());
         }
 
         function openPoolOrScreener() {
@@ -4233,10 +3928,7 @@
                 maxP = (maxP * 1.06) || 1;
             }
 
-            const padX = 10;
-            const padTop = 20;
-            const padBottom = 18;
-
+            const padX = 10, padTop = 20, padBottom = 18;
             const coords = pts.map((p, idx) => {
                 const x = padX + (idx / (pts.length - 1)) * (cssW - padX * 2);
                 const norm = (Number(p.price) - minP) / (maxP - minP);
@@ -4259,9 +3951,7 @@
 
             ctx.beginPath();
             ctx.moveTo(coords[0].x, coords[0].y);
-            for (let i = 1; i < coords.length; i++) {
-                ctx.lineTo(coords[i].x, coords[i].y);
-            }
+            for (let i = 1; i < coords.length; i++) ctx.lineTo(coords[i].x, coords[i].y);
             ctx.lineTo(coords[coords.length - 1].x, cssH);
             ctx.lineTo(coords[0].x, cssH);
             ctx.closePath();
@@ -4270,9 +3960,7 @@
 
             ctx.beginPath();
             ctx.moveTo(coords[0].x, coords[0].y);
-            for (let i = 1; i < coords.length; i++) {
-                ctx.lineTo(coords[i].x, coords[i].y);
-            }
+            for (let i = 1; i < coords.length; i++) ctx.lineTo(coords[i].x, coords[i].y);
             ctx.strokeStyle = strokeColor;
             ctx.lineWidth = 3;
             ctx.lineCap = "round";
@@ -4310,7 +3998,6 @@
             if (!Object.prototype.hasOwnProperty.call(i18n, lang)) return;
             state.lang = lang;
             applyLanguageDirection();
-            renderLockScreenLanguage();
             saveState();
             renderAll();
             drawChartCanvas();
@@ -4346,11 +4033,7 @@
                     const fullName = (tgUser.first_name || "User") + (tgUser.last_name ? " " + tgUser.last_name : "");
                     state.userName = fullName;
                     state.telegramId = String(tgUser.id || state.telegramId);
-                    if (tgUser.photo_url && String(tgUser.photo_url).trim()) {
-                        state.photoUrl = String(tgUser.photo_url).trim();
-                    } else {
-                        state.photoUrl = "";
-                    }
+                    state.photoUrl = (tgUser.photo_url && String(tgUser.photo_url).trim()) ? String(tgUser.photo_url).trim() : "";
                 }
                 const startParam = window.Telegram.WebApp.initDataUnsafe.start_param;
                 if (startParam && !localStorage.getItem("solaris_empire_ref_done")) {
@@ -4361,7 +4044,6 @@
                 }
             }
             applyAvatarToElements(state.photoUrl);
-            syncPersonalRefInLockCard();
         }
 
         function loadState() {
@@ -4379,17 +4061,14 @@
                 }
             }
             const persistedCooldown = readPersistedSpinCooldownUntil();
-            if (persistedCooldown > 0) {
-                state.spinCooldownUntil = persistedCooldown;
-            }
+            if (persistedCooldown > 0) state.spinCooldownUntil = persistedCooldown;
+
             const dailyInfo = readPersistedDailyReward();
             state.streak = dailyInfo.streak;
             state.lastDailyClaim = dailyInfo.lastDailyClaim;
             syncDailyStreakProgress();
 
-            if (state.photoUrl && String(state.photoUrl).includes("dicebear.com")) {
-                state.photoUrl = "";
-            }
+            if (state.photoUrl && String(state.photoUrl).includes("dicebear.com")) state.photoUrl = "";
             if (state.lang === "en" || state.lang === "en-gb") state.lang = "en-us";
             if (!Object.prototype.hasOwnProperty.call(i18n, state.lang)) state.lang = "en-us";
             reNormalizeAllSavedAddresses();
@@ -4411,8 +4090,6 @@
                 document.getElementById("buy-tx-hash-input").value = state.lastTxHash;
             }
             applyAvatarToElements(state.photoUrl);
-            syncPersonalRefInLockCard();
-            renderLockScreenLanguage();
         }
 
         function saveState() {
@@ -4433,9 +4110,7 @@
         }
 
         function getDailyRate() {
-            return crewUnits
-                .filter(u => isUnitActive(u))
-                .reduce((acc, u) => acc + u.daily, 0);
+            return crewUnits.filter(u => isUnitActive(u)).reduce((acc, u) => acc + u.daily, 0);
         }
 
         function getLevel() {
@@ -4446,11 +4121,8 @@
             return state.balance;
         }
 
-        /* در حالت تست: قفل برداشت، هولد ۵۰۰۰ و تایید ولت موقتاً آزاد است تا برداشت ۵۰ تایی تست شود */
         function isWithdrawUnlocked() {
-            if (TEST_MODE) {
-                return state.balance >= MIN_WITHDRAW_SLR;
-            }
+            if (TEST_MODE) return state.balance >= MIN_WITHDRAW_SLR;
             return (
                 !!tonConnectUI.connected &&
                 !!state.isVerifiedWallet &&
@@ -4460,7 +4132,6 @@
         }
 
         async function refreshWalletBalanceFromCard() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             if (!tonConnectUI.connected || !tonConnectUI.account?.address) {
                 showTransientMessage(t("toastConnectWalletFirst"));
                 return;
@@ -4488,9 +4159,7 @@
                 syncHoldCrewUnlocks();
                 saveState();
                 renderAll();
-                if (!silent) {
-                    showTransientMessage(t("toastConnectWalletFirst"));
-                }
+                if (!silent) showTransientMessage(t("toastConnectWalletFirst"));
                 return;
             }
             if (isCheckingOnchain) return;
@@ -4521,9 +4190,7 @@
                     return;
                 }
 
-                if (!resp.ok) {
-                    throw new Error("HTTP " + resp.status);
-                }
+                if (!resp.ok) throw new Error("HTTP " + resp.status);
 
                 const data = await resp.json();
                 const rawBalance = data?.balance ? String(data.balance) : "0";
@@ -4575,7 +4242,6 @@
         }
 
         function savePurchaseTxProof() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             const tx = document.getElementById("buy-tx-hash-input").value.trim();
             if (!tx || tx.length < 16) {
                 showTransientMessage(state.lang === "fa" ? "❌ لطفاً هش تراکنش معتبر وارد کنید." : "❌ Please enter a valid transaction hash.");
@@ -4613,7 +4279,6 @@
         }
 
         function copyAndGoBuyToken() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             copyContractAddressSilent();
             state.pendingBuyVerify = true;
             saveState();
@@ -4623,7 +4288,6 @@
         }
 
         function switchView(name) {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             closeLanguageMenu();
             document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
             document.querySelectorAll(".dock-tab").forEach(el => el.classList.remove("active"));
@@ -4632,12 +4296,8 @@
             if (target) target.classList.add("active");
             if (dock) dock.classList.add("active");
             syncSpinScreenLockState();
-            if (name === "spin") {
-                renderSpinView();
-            }
-            if (name === "earn") {
-                renderDailyRewardCard();
-            }
+            if (name === "spin") renderSpinView();
+            if (name === "earn") renderDailyRewardCard();
             if (name === "swap") {
                 renderSwapView();
                 if (tonConnectUI.connected && tonConnectUI.account?.address) {
@@ -4652,7 +4312,6 @@
         }
 
         function openWalletModal() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             closeLanguageMenu();
             if (TEST_MODE && (Number(state.balance) || 0) < MIN_WITHDRAW_SLR) {
                 state.balance = 500;
@@ -4664,14 +4323,11 @@
         }
 
         function closeModal(id) {
-            if (id === "wallet-modal") {
-                closeTonConnectModalIfOpen();
-            }
+            if (id === "wallet-modal") closeTonConnectModalIfOpen();
             document.getElementById(id).style.display = "none";
         }
 
         async function verifyWalletWith005Ton() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             if (TEST_MODE) {
                 state.isVerifiedWallet = true;
                 saveState();
@@ -4703,11 +4359,6 @@
                     syncHoldCrewUnlocks();
                     saveState();
                     renderAll();
-                    showTransientMessage(
-                        state.lang === "fa"
-                            ? "✅ تایید ولت انجام شد! واحد اول فعال شد و سایر واحدها با هولد SLR باز می‌شوند."
-                            : "✅ Wallet verified! Unit 1 is active and higher units unlock by holding SLR."
-                    );
                 }
             } catch (err) {
                 showTransientMessage(state.lang === "fa" ? "❌ تراکنش تایید ولت لغو یا ناموفق بود." : "❌ Wallet verification transaction cancelled or failed.");
@@ -4715,7 +4366,6 @@
         }
 
         function claimMinedSlr() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             if (!state.isVerifiedWallet && !TEST_MODE) {
                 showTransientMessage(t("toastClaimNotVerified"), 3000);
                 return;
@@ -4732,7 +4382,6 @@
         }
 
         function handleCrewButtonClick(id) {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             const unit = crewUnits.find(u => u.id === id);
             if (!unit) return;
             const unitName = t("crewNames")[id] || ("Unit " + id);
@@ -4755,7 +4404,6 @@
         }
 
         function claimDailyBonus() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             const { streak } = syncDailyStreakProgress();
             const remMs = getRemainingDailyCooldownMs();
             if (remMs > 0) {
@@ -4798,7 +4446,6 @@
         }
 
         function submitXTaskProof(taskId) {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             const taskMeta = communityTasks.find(x => x.id === taskId);
             if (!taskMeta || !taskMeta.isXTask) return;
             if (state.completedTasks.includes(taskId)) return;
@@ -4833,16 +4480,13 @@
         }
 
         function runCommunityTask(taskId) {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             const taskMeta = communityTasks.find(x => x.id === taskId);
             const taskText = t("tasks")[taskId];
             if (!taskMeta || !taskText) return;
             if (state.completedTasks.includes(taskId)) return;
 
             if (taskMeta.isXTask) {
-                if (taskMeta.targetUrl) {
-                    openExternalUrl(taskMeta.targetUrl);
-                }
+                if (taskMeta.targetUrl) openExternalUrl(taskMeta.targetUrl);
                 if (!state.openedXTasks.includes(taskId)) {
                     state.openedXTasks.push(taskId);
                     saveState();
@@ -4887,7 +4531,6 @@
         }
 
         function claimHoldTier(target) {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             const tier = holdTiers.find(x => x.target === target);
             if (!tier) return;
             if (state.walletHold < tier.target && !TEST_MODE) {
@@ -4907,7 +4550,7 @@
         }
 
         function shareInviteLink() {
-            const link = syncPersonalRefInLockCard();
+            const link = `https://t.me/${botUsername}?start=${getUserReferralCode()}`;
             const txt = encodeURIComponent("☀️ Mine SLR in Solaris Miner!\nBot link:\n" + link);
             if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
                 window.Telegram.WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${txt}`);
@@ -4918,13 +4561,12 @@
         }
 
         function copyInviteLink() {
-            const link = syncPersonalRefInLockCard();
+            const link = `https://t.me/${botUsername}?start=${getUserReferralCode()}`;
             navigator.clipboard.writeText(link);
             showTransientMessage(state.lang === "fa" ? "✅ لینک اختصاصی شما کپی شد." : "✅ Your personal invite link copied.");
         }
 
         function collectRefBonus() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             if (state.refPending <= 0) {
                 showTransientMessage(state.lang === "fa" ? "پاداش آماده دریافتی وجود ندارد." : "No pending referral rewards.");
                 return;
@@ -5005,7 +4647,6 @@
         }
 
         function submitSlrWithdraw() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             const connectedAddress = formatTonAddressToUQ(getExactConnectedWalletAddress()) || "TEST_WALLET";
 
             if (!TEST_MODE) {
@@ -5039,9 +4680,7 @@
                 }
             }
 
-            if (TEST_MODE && state.balance < MIN_WITHDRAW_SLR) {
-                state.balance = 500;
-            }
+            if (TEST_MODE && state.balance < MIN_WITHDRAW_SLR) state.balance = 500;
 
             const rawAmt = parseFloat(document.getElementById("withdraw-slr-amount").value);
             const amount = Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : (TEST_MODE ? MIN_WITHDRAW_SLR : 0);
@@ -5084,7 +4723,6 @@
         }
 
         function openHistoryModal() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             closeLanguageMenu();
             const body = document.getElementById("info-modal-body");
             document.getElementById("info-modal-title").innerText = state.lang === "fa" ? "تاریخچه برداشت SLR" : "SLR Withdrawal History";
@@ -5105,7 +4743,6 @@
         }
 
         function openRulesModal() {
-            if (PRELAUNCH_LOCK_ACTIVE) return;
             closeLanguageMenu();
             document.getElementById("info-modal-title").innerText = state.lang === "fa" ? "شرایط و قوانین SLR" : "SLR Rules";
             document.getElementById("info-modal-body").innerHTML = state.lang === "fa" ? `
@@ -5125,8 +4762,6 @@
         function renderAll() {
             syncHoldCrewUnlocks();
             syncSpinScreenLockState();
-            syncPersonalRefInLockCard();
-            renderLockScreenLanguage();
             const daily = getDailyRate();
             const lvl = getLevel();
             const connected = !!tonConnectUI.connected;
@@ -5151,9 +4786,7 @@
             document.getElementById("card-inapp-slr").innerText = Math.floor(state.balance).toLocaleString() + " SLR";
             document.getElementById("card-buy-btn").innerText = t("cardBuyBtn");
 
-            const statusEl = document.getElementById("mining-status-label");
-            statusEl.innerText = t("miningStatus");
-
+            document.getElementById("mining-status-label").innerText = t("miningStatus");
             document.getElementById("claimable-slr").innerText = state.unclaimed.toFixed(4);
             document.getElementById("claim-daily-rate").innerText = "+" + daily.toLocaleString() + " " + t("perDay");
             document.getElementById("storage-label").innerText = t("storageLabel");
@@ -5308,6 +4941,8 @@
             document.getElementById("earn-buy-btn").innerText = t("buySlrShort");
             document.getElementById("earn-wallet-btn").innerText = t("walletShort");
 
+            const refLink = `https://t.me/${botUsername}?start=${getUserReferralCode()}`;
+            document.getElementById("ref-link-box").value = refLink;
             document.getElementById("friends-title").innerText = t("friendsTitle");
             document.getElementById("friends-desc").innerHTML = t("friendsDesc");
             document.getElementById("lbl-personal-ref-link").innerText = t("personalRefLink");
@@ -5419,7 +5054,8 @@
             if (isSpinTabCurrentlyActive()) {
                 renderSpinView();
             }
-            if (isEarnTabCurrentlyActive()) {
+            const earnView = document.getElementById("view-earn");
+            if (earnView && earnView.classList.contains("active")) {
                 renderDailyRewardCard();
             }
             if (!state.isVerifiedWallet && !TEST_MODE) return;
@@ -5429,9 +5065,7 @@
             state.lastTick = now;
 
             const statusEl = document.getElementById("mining-status-label");
-            if (statusEl) {
-                statusEl.innerText = t("miningStatus");
-            }
+            if (statusEl) statusEl.innerText = t("miningStatus");
             document.getElementById("claimable-slr").innerText = state.unclaimed.toFixed(4);
             document.getElementById("storage-text").innerText = `${Math.floor(state.unclaimed).toLocaleString()} / ${STORAGE_CAP_SLR.toLocaleString()} SLR`;
             document.getElementById("storage-bar").style.width = Math.min(100, (state.unclaimed / STORAGE_CAP_SLR) * 100) + "%";
