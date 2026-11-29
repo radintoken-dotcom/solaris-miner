@@ -23,32 +23,6 @@
             100% { --neon-angle: 360deg; }
         }
 
-        @keyframes solarisBeamPingPong {
-            0%, 100% {
-                background-position: 0% 50%;
-            }
-            50% {
-                background-position: 100% 50%;
-            }
-        }
-
-        @keyframes solarisGlowPingPong {
-            0%, 100% {
-                filter:
-                    drop-shadow(0 2px 0 #78350f)
-                    drop-shadow(0 5px 0 #451a03)
-                    drop-shadow(-10px 0 18px rgba(255, 255, 255, 0.95))
-                    drop-shadow(-6px 0 14px rgba(250, 204, 21, 0.85));
-            }
-            50% {
-                filter:
-                    drop-shadow(0 2px 0 #78350f)
-                    drop-shadow(0 5px 0 #451a03)
-                    drop-shadow(10px 0 18px rgba(255, 255, 255, 0.95))
-                    drop-shadow(6px 0 14px rgba(250, 204, 21, 0.85));
-            }
-        }
-
         * {
             box-sizing: border-box;
             margin: 0;
@@ -128,22 +102,6 @@
             overflow: hidden;
         }
 
-        body.splash-locked,
-        body.prelaunch-hard-locked {
-            overflow: hidden !important;
-            height: 100vh !important;
-            max-height: 100vh !important;
-            touch-action: none !important;
-        }
-
-        body.prelaunch-hard-locked .app-shell,
-        body.prelaunch-hard-locked .floating-dock-wrap,
-        body.prelaunch-hard-locked .modal-backdrop {
-            display: none !important;
-            visibility: hidden !important;
-            pointer-events: none !important;
-        }
-
         .solaris-glass-surface {
             position: relative;
             background-color: rgba(14, 10, 4, 0.84) !important;
@@ -190,301 +148,10 @@
             z-index: 3;
         }
 
-        .solaris-splash-screen {
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 99999;
-            background-color: #090b0f;
-            background-image: var(--splash-img);
-            background-position: center center;
-            background-size: cover;
-            background-repeat: no-repeat;
-            transition: opacity 0.35s ease, visibility 0.35s ease;
-        }
-
-        .solaris-splash-screen::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at center, rgba(9, 11, 15, 0.56) 0%, rgba(5, 7, 11, 0.90) 100%);
-            pointer-events: none;
-        }
-
-        .solaris-splash-screen.hidden {
+        #solaris-splash-screen {
             display: none !important;
-            opacity: 0 !important;
             visibility: hidden !important;
             pointer-events: none !important;
-        }
-
-        .splash-bottom-loader {
-            position: fixed;
-            left: 50%;
-            bottom: 24px;
-            transform: translateX(-50%);
-            width: min(82%, 330px);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-            pointer-events: none;
-            z-index: 100001;
-        }
-
-        .solaris-line-track {
-            width: 100%;
-            height: 6px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.2);
-            overflow: hidden;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-            border: 1px solid rgba(250, 204, 21, 0.35);
-        }
-
-        .solaris-line-fill {
-            height: 100%;
-            width: 0%;
-            border-radius: 999px;
-            background: linear-gradient(90deg, #eab308, #fde047, #a3e635);
-            box-shadow: 0 0 12px rgba(253, 224, 71, 0.85);
-            transition: width 0.08s linear;
-        }
-
-        .solaris-loader-text {
-            font-size: 11.5px;
-            font-weight: 900;
-            letter-spacing: 1.4px;
-            color: #fef9c3;
-            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
-        }
-
-        .mid-load-lock-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 100000;
-            display: none !important;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
-            padding: 14px 16px 86px;
-            background: rgba(5, 7, 12, 0.68);
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
-            overflow-y: auto;
-        }
-
-        .mid-load-lock-overlay.active {
-            display: flex !important;
-        }
-
-        .lock-top-lang-bar {
-            width: 100%;
-            max-width: 390px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            border-radius: 18px;
-            padding: 8px 12px;
-            margin-bottom: 14px;
-            direction: ltr;
-            position: relative;
-            z-index: 100020;
-        }
-
-        .lock-lang-title {
-            font-size: 12px;
-            font-weight: 900;
-            color: #fef08a;
-            letter-spacing: 0.3px;
-            direction: ltr;
-        }
-
-        .lock-lang-select-btn {
-            border-radius: 12px;
-            padding: 6px 11px;
-            font-size: 12px;
-            font-weight: 900;
-            color: #ffffff;
-            background: rgba(24, 18, 6, 0.92);
-            border: 1px solid rgba(253, 224, 71, 0.7);
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            direction: ltr;
-            white-space: nowrap;
-        }
-
-        .solaris-3d-neon-brand {
-            margin-top: 8px;
-            margin-bottom: 14px;
-            font-size: clamp(26px, 7.2vw, 34px);
-            font-weight: 900;
-            letter-spacing: 1.5px;
-            line-height: 1.15;
-            text-align: center;
-            direction: ltr;
-            background: linear-gradient(
-                90deg,
-                #b45309 0%,
-                #facc15 16%,
-                #ffffff 26%,
-                #fde047 38%,
-                #ca8a04 50%,
-                #fde047 62%,
-                #ffffff 74%,
-                #facc15 84%,
-                #b45309 100%
-            );
-            background-size: 240% 100%;
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-            color: transparent;
-            animation:
-                solarisBeamPingPong 2.6s ease-in-out infinite,
-                solarisGlowPingPong 2.6s ease-in-out infinite;
-            pointer-events: none;
-            z-index: 100005;
-        }
-
-        .mid-load-lock-card {
-            width: 100%;
-            max-width: 390px;
-            margin-top: 12px;
-            border-radius: 26px;
-            padding: 18px 16px;
-            text-align: center;
-            color: #fffbeb;
-            animation: lockCardPopIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        @keyframes lockCardPopIn {
-            0% { opacity: 0; transform: scale(0.92) translateY(14px); }
-            100% { opacity: 1; transform: scale(1) translateY(0); }
-        }
-
-        .lock-status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 14px;
-            border-radius: 999px;
-            background: rgba(250, 204, 21, 0.16);
-            border: 1px solid rgba(253, 224, 71, 0.65);
-            color: #fef08a;
-            font-size: 11px;
-            font-weight: 900;
-            margin-bottom: 10px;
-            box-shadow: 0 0 14px rgba(250, 204, 21, 0.25);
-        }
-
-        .lock-main-title {
-            font-size: 15.5px;
-            font-weight: 900;
-            line-height: 1.5;
-            color: #fef08a;
-            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
-            margin-bottom: 13px;
-        }
-
-        .lock-timer-box {
-            background: rgba(10, 8, 4, 0.86);
-            border: 1.5px solid rgba(250, 204, 21, 0.55);
-            border-radius: 20px;
-            padding: 11px 10px;
-            margin-bottom: 13px;
-            box-shadow: inset 0 0 18px rgba(250, 204, 21, 0.12), 0 8px 20px rgba(0, 0, 0, 0.45);
-        }
-
-        .lock-timer-caption {
-            font-size: 11px;
-            font-weight: 800;
-            color: #fde68a;
-            margin-bottom: 8px;
-        }
-
-        .lock-timer-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 7px;
-            direction: ltr;
-        }
-
-        .lock-time-unit {
-            background: rgba(24, 18, 6, 0.92);
-            border: 1px solid rgba(250, 204, 21, 0.36);
-            border-radius: 14px;
-            padding: 8px 4px;
-        }
-
-        .lock-time-num {
-            font-size: 19px;
-            font-weight: 900;
-            color: #bef264;
-            text-shadow: 0 0 10px rgba(163, 230, 53, 0.35);
-            line-height: 1.15;
-        }
-
-        .lock-time-lbl {
-            font-size: 9.5px;
-            font-weight: 800;
-            color: #fde68a;
-            margin-top: 3px;
-        }
-
-        .lock-ref-box {
-            background: rgba(12, 9, 4, 0.82);
-            border: 1px solid rgba(250, 204, 21, 0.42);
-            border-radius: 18px;
-            padding: 11px 12px;
-        }
-
-        .lock-ref-label {
-            font-size: 11.5px;
-            font-weight: 900;
-            color: #fef08a;
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-        }
-
-        .lock-ref-link-text {
-            width: 100%;
-            background: rgba(8, 6, 3, 0.92);
-            border: 1px solid rgba(190, 242, 100, 0.35);
-            border-radius: 12px;
-            padding: 9px 10px;
-            font-size: 11px;
-            font-weight: 800;
-            color: #bef264;
-            direction: ltr;
-            text-align: left;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            margin-bottom: 10px;
-        }
-
-        .lock-ref-actions {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-
-        .lock-action-btn {
-            border-radius: 14px;
-            padding: 10px 10px;
-            font-size: 12px;
-            font-weight: 900;
-            color: #fef08a;
-            cursor: pointer;
-            text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
         }
 
         tc-root,
@@ -1937,74 +1604,7 @@
     </style>
 </head>
 <body>
-    <div id="solaris-splash-screen" class="solaris-splash-screen hidden">
-        <div id="mid-load-lock-overlay" class="mid-load-lock-overlay" aria-live="polite">
-            <div class="lock-top-lang-bar solaris-glass-surface">
-                <span class="lock-lang-title" id="lock-top-lang-heading">Language</span>
-                <button type="button" class="lock-lang-select-btn" id="lock-lang-trigger" onclick="toggleLanguageMenu(event)">
-                    <span id="lock-current-flag">🇺🇸</span>
-                    <span id="lock-current-name">United States</span>
-                    <span>▼</span>
-                </button>
-            </div>
-
-            <div class="solaris-3d-neon-brand" aria-label="Solaris $ SLR">Solaris $ SLR</div>
-
-            <div class="mid-load-lock-card solaris-glass-surface" id="mid-load-lock-card">
-                <div class="lock-status-pill" id="lock-status-pill">🔒 ACCESS LOCKED • 50% LOADED</div>
-                <div class="lock-main-title" id="lock-main-title">
-                    Coming Soon: Under Update &amp; Listing Solaris $ SLR on STON.fi
-                </div>
-
-                <div class="lock-timer-box">
-                    <div class="lock-timer-caption" id="lock-timer-caption">⏳ Solaris $ SLR Countdown (20 Days)</div>
-                    <div class="lock-timer-grid">
-                        <div class="lock-time-unit">
-                            <div class="lock-time-num" id="lock-days">20</div>
-                            <div class="lock-time-lbl" id="lock-lbl-days">Days</div>
-                        </div>
-                        <div class="lock-time-unit">
-                            <div class="lock-time-num" id="lock-hours">00</div>
-                            <div class="lock-time-lbl" id="lock-lbl-hours">Hours</div>
-                        </div>
-                        <div class="lock-time-unit">
-                            <div class="lock-time-num" id="lock-mins">00</div>
-                            <div class="lock-time-lbl" id="lock-lbl-mins">Minutes</div>
-                        </div>
-                        <div class="lock-time-unit">
-                            <div class="lock-time-num" id="lock-secs">00</div>
-                            <div class="lock-time-lbl" id="lock-lbl-secs">Seconds</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="lock-ref-box">
-                    <div class="lock-ref-label">
-                        <span id="lock-ref-title">🔗 Your Personal Referral Link</span>
-                        <span id="lock-ref-bonus-badge" style="color:#bef264; font-size:10px;">+100 SLR / Friend</span>
-                    </div>
-                    <div class="lock-ref-link-text" id="lock-personal-ref-link">
-                        https://t.me/SolarisMiner_bot?start=1007321991
-                    </div>
-                    <div class="lock-ref-actions">
-                        <button type="button" class="lock-action-btn solaris-glass-surface" id="lock-copy-btn" onclick="copyLockReferralLink()">
-                            📋 Copy Link
-                        </button>
-                        <button type="button" class="lock-action-btn solaris-glass-surface" id="lock-share-btn" onclick="shareLockReferralLink()">
-                            🚀 Share
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="splash-bottom-loader">
-            <div class="solaris-line-track">
-                <div class="solaris-line-fill" id="solaris-line-fill"></div>
-            </div>
-            <div class="solaris-loader-text" id="solaris-loader-text">LOADING SOLARIS... 0%</div>
-        </div>
-    </div>
+    <div id="solaris-splash-screen" aria-hidden="true"></div>
 
     <div id="lang-menu-backdrop" class="lang-menu-backdrop" onclick="closeLanguageMenu()"></div>
     <div id="lang-dropdown-menu" class="lang-dropdown-menu solaris-glass-surface" role="menu">
@@ -2514,69 +2114,14 @@
         const SPIN_COOLDOWN_STORAGE_KEY = "solaris_spin_cooldown_until_v1";
         const DAILY_REWARD_STORAGE_KEY = "solaris_daily_reward_v1";
 
-        /* قفل اصلی (قفل ۲۰ روزه / پیش‌لانچ) کاملاً غیرفعال شد */
         const TEST_MODE = true;
-        const PRELAUNCH_LOCK_ACTIVE = false;
 
-        const LOCK_DAYS_COUNT = 20;
-        const MID_LOAD_TARGET_END_KEY = "solaris_mid_load_countdown_end_v20d";
-        const MID_LOAD_DURATION_MS = LOCK_DAYS_COUNT * ONE_DAY_MS;
-
-        let splashProgressInterval = null;
-        let lockCountdownInterval = null;
-        let midLoadLockTriggered = false;
-
-        function forceUnlockMainApp() {
-            midLoadLockTriggered = false;
-            if (splashProgressInterval) {
-                clearInterval(splashProgressInterval);
-                splashProgressInterval = null;
-            }
-            if (lockCountdownInterval) {
-                clearInterval(lockCountdownInterval);
-                lockCountdownInterval = null;
-            }
-
-            const lockOverlay = document.getElementById("mid-load-lock-overlay");
-            if (lockOverlay) {
-                lockOverlay.classList.remove("active");
-                lockOverlay.style.display = "none";
-            }
-
+        function ensureAppFullyUnlocked() {
             const splashEl = document.getElementById("solaris-splash-screen");
-            if (splashEl) {
-                splashEl.classList.add("hidden");
-                splashEl.style.display = "none";
-            }
-
-            document.body.classList.remove("splash-locked");
-            document.body.classList.remove("prelaunch-hard-locked");
+            if (splashEl) splashEl.remove();
             document.body.style.overflow = "auto";
             document.body.style.touchAction = "auto";
-
             syncSpinScreenLockState();
-        }
-
-        function startAutoSplashLoader() {
-            if (!PRELAUNCH_LOCK_ACTIVE) {
-                forceUnlockMainApp();
-                return;
-            }
-            let pct = 0;
-            const fillEl = document.getElementById("solaris-line-fill");
-            const textEl = document.getElementById("solaris-loader-text");
-
-            splashProgressInterval = setInterval(() => {
-                pct += 10;
-                if (pct > 100) pct = 100;
-                if (fillEl) fillEl.style.width = pct + "%";
-                if (textEl) textEl.innerText = `LOADING SOLARIS... ${pct}%`;
-                if (pct >= 100) {
-                    clearInterval(splashProgressInterval);
-                    splashProgressInterval = null;
-                    forceUnlockMainApp();
-                }
-            }, 25);
         }
 
         const wheelWeightedPool = [
@@ -3554,7 +3099,7 @@
             document.documentElement.style.setProperty("--wheel-bg-img", `url("${WHEEL_BG_IMAGE_URL}")`);
             document.documentElement.style.setProperty("--upgrade-tile-img", `url("${UPGRADE_TILE_IMAGE_URL}")`);
 
-            forceUnlockMainApp();
+            ensureAppFullyUnlocked();
 
             document.addEventListener("touchmove", (ev) => {
                 if (isSpinTabCurrentlyActive()) ev.preventDefault();
@@ -3562,7 +3107,7 @@
 
             initTelegramData();
             loadState();
-            forceUnlockMainApp();
+            ensureAppFullyUnlocked();
 
             tonConnectUI.uiOptions = { buttonRootId: "ton-connect-button-container" };
             tonConnectUI.onStatusChange(async (wallet) => {
