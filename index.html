@@ -1020,6 +1020,59 @@
             color: #fde68a;
         }
 
+        .swap-history-card {
+            margin-top: 12px;
+            border-radius: 20px;
+            padding: 14px;
+        }
+
+        .swap-history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 13px;
+            font-weight: 900;
+            color: #fef08a;
+            direction: ltr;
+        }
+
+        .swap-history-item {
+            background: rgba(12, 9, 4, 0.76);
+            border: 1px solid rgba(250, 204, 21, 0.28);
+            border-radius: 13px;
+            padding: 9px 11px;
+            margin-bottom: 7px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            direction: ltr;
+        }
+
+        .swap-history-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .swap-history-main {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .swap-history-sub {
+            font-size: 10px;
+            color: #fde68a;
+            margin-top: 2px;
+        }
+
+        .swap-history-gain {
+            font-size: 11.5px;
+            font-weight: 900;
+            color: #bef264;
+            white-space: nowrap;
+        }
+
         .daily-gold-card {
             border-radius: 22px;
             padding: 16px;
@@ -1275,9 +1328,9 @@
 
         .tf-group {
             display: flex;
-            gap: 4px;
+            gap: 3px;
             background: rgba(15, 11, 4, 0.78);
-            padding: 4px;
+            padding: 3px;
             border-radius: 12px;
             border: 1px solid rgba(250, 204, 21, 0.35);
         }
@@ -1286,9 +1339,9 @@
             border: none;
             background: transparent;
             color: #e5e7eb;
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 900;
-            padding: 5px 8px;
+            padding: 5px 7px;
             border-radius: 9px;
             cursor: pointer;
         }
@@ -1298,17 +1351,29 @@
             color: #fef08a;
         }
 
-        .live-chart-pill-btn {
-            border-radius: 12px;
-            padding: 5px 10px;
-            color: #fef08a;
-            font-size: 11px;
-            font-weight: 900;
-            cursor: pointer;
+        .chart-mode-toggle {
             display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            white-space: nowrap;
+            gap: 3px;
+            background: rgba(15, 11, 4, 0.78);
+            padding: 3px;
+            border-radius: 12px;
+            border: 1px solid rgba(250, 204, 21, 0.42);
+        }
+
+        .chart-mode-btn {
+            border: none;
+            background: transparent;
+            color: #e5e7eb;
+            font-size: 10.5px;
+            font-weight: 900;
+            padding: 5px 8px;
+            border-radius: 9px;
+            cursor: pointer;
+        }
+
+        .chart-mode-btn.active {
+            background: rgba(132, 204, 22, 0.28);
+            color: #bef264;
         }
 
         .chart-canvas-wrap {
@@ -1321,7 +1386,7 @@
 
         .chart-canvas {
             width: 100%;
-            height: 175px;
+            height: 180px;
             display: block;
         }
 
@@ -1794,7 +1859,7 @@
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                     <div>
                         <div style="font-size:15px; font-weight:900; color:#fef08a;" id="crew-section-title">Your Crew (SLR Hold Units)</div>
-                        <div style="font-size:11px; color:#e5e7eb;" id="crew-summary-line">1 miner • +120 SLR/day</div>
+                        <div style="font-size:11px; color:#e5e7eb;" id="crew-summary-line">0 miner • +0 SLR/day</div>
                     </div>
                     <button class="task-action-pill solaris-glass-surface" id="crew-tasks-btn" onclick="switchView('earn')">SLR Tasks</button>
                 </div>
@@ -1868,6 +1933,14 @@
                 <span id="lbl-swap-fee">Swap Fee</span>
                 <span style="color:#bef264; font-weight:900;">0.05 TON</span>
             </div>
+
+            <div class="swap-history-card solaris-glass-surface" id="swap-history-card">
+                <div class="swap-history-header">
+                    <span>History</span>
+                    <span id="swap-history-count" style="font-size:11px; color:#bef264;">0 swaps</span>
+                </div>
+                <div id="swap-history-list"></div>
+            </div>
         </div>
 
         <div id="view-chart" class="view-section">
@@ -1912,9 +1985,10 @@
                         <button type="button" class="tf-btn" data-tf="30D" onclick="setChartTimeframe('30D')">30D</button>
                         <button type="button" class="tf-btn" data-tf="ALL" onclick="setChartTimeframe('ALL')">ALL</button>
                     </div>
-                    <button type="button" class="live-chart-pill-btn solaris-glass-surface" id="live-chart-external-btn" onclick="openBestLiveChart()">
-                        <span id="live-chart-pill-text">Live Chart</span> ↗
-                    </button>
+                    <div class="chart-mode-toggle" id="chart-mode-toggle">
+                        <button type="button" class="chart-mode-btn active" id="mode-line-btn" onclick="setChartDisplayMode('line')">Line</button>
+                        <button type="button" class="chart-mode-btn" id="mode-candle-btn" onclick="setChartDisplayMode('candle')">Candle</button>
+                    </div>
                 </div>
 
                 <div class="chart-canvas-wrap">
@@ -1931,13 +2005,12 @@
 
             <div style="display:flex; flex-direction:column; gap:8px;">
                 <button class="lime-btn solaris-glass-surface" id="chart-trade-btn" onclick="copyAndGoBuyToken()">↗ Trade on STON.fi</button>
-                <button class="lime-btn secondary solaris-glass-surface" id="chart-dexscreener-btn" onclick="openPoolOrScreener()">📈 View Pool & Chart on STON.fi</button>
             </div>
         </div>
 
         <div id="view-earn" class="view-section">
             <div class="section-heading" id="earn-heading">EARN</div>
-            <div class="section-sub" id="earn-sub">Daily rewards, tasks, 5,000 SLR hold & 50 SLR test withdrawal</div>
+            <div class="section-sub" id="earn-sub">Daily rewards, tasks, 5,000 SLR hold & 20,000 SLR withdrawal</div>
 
             <div class="daily-gold-card solaris-glass-surface">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -1965,16 +2038,16 @@
             <div id="community-tasks-list"></div>
 
             <div style="font-size:15px; font-weight:900; margin:14px 0 4px; color:#fef08a; text-shadow:0 2px 6px rgba(0,0,0,0.9);" id="onchain-hold-heading">ON-CHAIN Holders (Connected Wallet)</div>
-            <div class="section-sub" id="onchain-hold-sub">TEST MODE: Hold & verification bypassed • Min withdrawal set to 50 SLR.</div>
+            <div class="section-sub" id="onchain-hold-sub">Verify wallet (0.1 TON), hold 5,000+ SLR & reach 20,000 SLR to unlock withdrawal.</div>
             <div id="onchain-hold-tiers"></div>
 
             <div class="earn-bottom-box solaris-glass-surface">
                 <div style="font-size:14px; font-weight:900; color:#fef08a; margin-bottom:6px;" id="earn-bottom-title">
-                    📌 SLR Withdrawal & Hold Status (TEST)
+                    📌 SLR Withdrawal & Hold Requirements
                 </div>
                 <div style="font-size:11px; color:#fffbeb; line-height:1.6; margin-bottom:10px;" id="earn-bottom-desc"></div>
                 <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:#bef264;">
-                    <span><span id="lbl-main-bal-short">Main Balance</span>: <span id="bottom-box-balance">0</span> / 50 SLR</span>
+                    <span><span id="lbl-main-bal-short">Main Balance</span>: <span id="bottom-box-balance">0</span> / 20,000 SLR</span>
                     <span><span id="lbl-wallet-hold-short">Wallet Hold</span>: <span id="bottom-box-hold">0</span> / 5,000 SLR</span>
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
@@ -2073,11 +2146,11 @@
                 <span style="color:#fef08a;">&rsaquo;</span>
             </div>
             <div class="menu-list-item solaris-glass-surface" onclick="openRulesModal()">
-                <span id="menu-rules">📜 SLR Rules (Test Min Withdraw: 50 SLR)</span>
+                <span id="menu-rules">📜 SLR Rules (0.1 TON • 5,000 Hold • 20,000 Min)</span>
                 <span style="color:#fef08a;">&rsaquo;</span>
             </div>
             <div class="menu-list-item solaris-glass-surface" onclick="openPrivacyModal()">
-                <span id="menu-privacy">🛡️ حریم خصوصی</span>
+                <span id="menu-privacy">🛡️ Privacy Policy</span>
                 <span style="color:#fef08a;">&rsaquo;</span>
             </div>
         </div>
@@ -2099,18 +2172,18 @@
     <div id="wallet-modal" class="modal-backdrop">
         <div class="modal-box solaris-glass-surface">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <div style="font-size:18px; font-weight:900; color:#fef08a;">WALLET • SLR (TEST)</div>
+                <div style="font-size:18px; font-weight:900; color:#fef08a;">WALLET • SLR</div>
                 <button class="task-action-pill solaris-glass-surface" id="close-wallet-btn" onclick="closeModal('wallet-modal')">Close ✕</button>
             </div>
 
             <div style="font-size:11px; color:#e5e7eb; margin-bottom:10px;" id="wallet-modal-sub">
-                TEST MODE: Verification & hold bypassed • Min withdrawal: 50 SLR
+                Verify (0.1 TON) + Hold 5,000 SLR + Balance 20,000 SLR
             </div>
 
             <div id="ton-connect-button-container" style="display:flex; justify-content:center; margin-bottom:10px;"></div>
 
-            <button id="verify-wallet-btn" class="lime-btn secondary solaris-glass-surface" style="margin-bottom:12px;" onclick="verifyWalletWith005Ton()">
-                Verify Wallet with 0.05 TON
+            <button id="verify-wallet-btn" class="lime-btn secondary solaris-glass-surface" style="margin-bottom:12px;" onclick="verifyWalletWith01Ton()">
+                Verify Wallet with 0.1 TON
             </button>
 
             <div class="white-card solaris-glass-surface" style="margin-bottom:10px;">
@@ -2131,8 +2204,8 @@
 
             <div id="wallet-rule-alert" class="alert-hold-box"></div>
 
-            <label style="font-size:11px; font-weight:800; color:#fde68a;" id="lbl-withdraw-amt">Withdraw amount (TEST Min 50 SLR):</label>
-            <input type="number" id="withdraw-slr-amount" class="clean-input" placeholder="Min 50">
+            <label style="font-size:11px; font-weight:800; color:#fde68a;" id="lbl-withdraw-amt">Withdraw amount (Min 20,000 SLR):</label>
+            <input type="number" id="withdraw-slr-amount" class="clean-input" placeholder="Min 20,000">
 
             <label style="font-size:11px; font-weight:800; color:#fde68a; display:block; margin-top:8px;" id="lbl-withdraw-addr">Connected Tonkeeper Wallet Address:</label>
             <div class="connected-wallet-box" id="connected-wallet-display">Not connected</div>
@@ -2142,7 +2215,7 @@
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px;">
-                <button class="lime-btn secondary solaris-glass-surface" id="modal-buy-btn" onclick="copyAndGoBuyToken()">خرید SLR</button>
+                <button class="lime-btn secondary solaris-glass-surface" id="modal-buy-btn" onclick="copyAndGoBuyToken()">Buy SLR</button>
                 <button class="lime-btn solaris-glass-surface" id="submit-withdraw-btn" onclick="submitSlrWithdraw()">Withdraw</button>
             </div>
         </div>
@@ -2175,7 +2248,7 @@
         const stonfiSwapTokenUrl = `https://app.ston.fi/swap?ft=TON&tt=${slrTokenAddress}`;
         const botUsername = "SolarisMiner_bot";
         const ADMIN_WITHDRAW_WEBHOOK_URL = "https://raspy-forest-4081.radintoken.workers.dev";
-        const WALLET_VERIFY_TON = 0.05;
+        const WALLET_VERIFY_TON = 0.1;
         const SWAP_FEE_TON = 0.05;
         const DEFAULT_SWAP_SLR_PER_TON = 1000;
         const WITHDRAW_FEE_SLR = 0;
@@ -2184,7 +2257,7 @@
         const SPIN_COOLDOWN_STORAGE_KEY = "solaris_spin_cooldown_until_v1";
         const DAILY_REWARD_STORAGE_KEY = "solaris_daily_reward_v1";
 
-        const TEST_MODE = true;
+        const TEST_MODE = false;
         let splashDismissed = false;
 
         function dismissSplashScreen() {
@@ -2263,8 +2336,9 @@
 
         function openPrivacyModal() {
             closeLanguageMenu();
-            document.getElementById("info-modal-title").innerText = "حریم خصوصی";
-            document.getElementById("info-modal-body").innerHTML = `
+            const isFa = state.lang === "fa";
+            document.getElementById("info-modal-title").innerText = isFa ? "حریم خصوصی" : "Privacy Policy";
+            document.getElementById("info-modal-body").innerHTML = isFa ? `
                 <div class="privacy-modal-block">
                     <div class="privacy-modal-heading">1. داده‌هایی که جمع‌آوری می‌کنیم</div>
                     <div class="privacy-modal-text">نام کاربری، شناسه Telegram، زبان، فعالیت درون‌برنامه‌ای و نشانی کیف پولی که متصل می‌کنید.</div>
@@ -2280,6 +2354,23 @@
                 <div class="privacy-modal-block" style="margin-bottom:0;">
                     <div class="privacy-modal-heading">4. کیف پول و پرداخت‌ها</div>
                     <div class="privacy-modal-text">پرداخت‌ها فقط در برنامه کیف پول خودتان تأیید می‌شوند. تراکنش‌های رمزارزی برگشت‌ناپذیرند.</div>
+                </div>
+            ` : `
+                <div class="privacy-modal-block" style="text-align:left; direction:ltr;">
+                    <div class="privacy-modal-heading">1. Data We Collect</div>
+                    <div class="privacy-modal-text">Telegram username/ID, language setting, in-app activity, and your connected TON wallet address.</div>
+                </div>
+                <div class="privacy-modal-block" style="text-align:left; direction:ltr;">
+                    <div class="privacy-modal-heading">2. How We Use It</div>
+                    <div class="privacy-modal-text">To run the game, credit rewards, prevent abuse, and process wallet actions.</div>
+                </div>
+                <div class="privacy-modal-block" style="text-align:left; direction:ltr;">
+                    <div class="privacy-modal-heading">3. What We Never Do</div>
+                    <div class="privacy-modal-text">We never ask for your seed phrase or private keys and never sell your personal data.</div>
+                </div>
+                <div class="privacy-modal-block" style="margin-bottom:0; text-align:left; direction:ltr;">
+                    <div class="privacy-modal-heading">4. Wallets & Payments</div>
+                    <div class="privacy-modal-text">Transactions are approved only inside your wallet app and are irreversible on-chain.</div>
                 </div>
             `;
             document.getElementById("info-modal").style.display = "flex";
@@ -2318,7 +2409,7 @@
         };
 
         const MIN_HOLD_SLR = 5000;
-        const MIN_WITHDRAW_SLR = TEST_MODE ? 50 : 20000;
+        const MIN_WITHDRAW_SLR = 20000;
         const STORAGE_CAP_SLR = 10000;
         const dailyRewards = [50, 100, 150, 200, 300, 400, 600];
 
@@ -2347,6 +2438,7 @@
             cardInappSlr: "In-app SLR",
             cardBuyBtn: "Buy Token on STON.fi",
             miningStatus: "Mining • SLR Extraction",
+            miningPausedUnverified: "Paused • Verify wallet (0.1 TON) to mine",
             perDay: "SLR per day",
             storageLabel: "Storage SLR",
             claimMined: "⛏ Claim SLR",
@@ -2354,7 +2446,7 @@
             statCrew: "CREW",
             activeUnits: "Active Units",
             statHolding: "HOLDING",
-            minHoldSub: "SLR (Test Min 50)",
+            minHoldSub: "SLR (Hold 5,000+)",
             crewTitle: "Your Crew (SLR Hold Units)",
             crewTasksBtn: "SLR Tasks",
             minerWord: "miner",
@@ -2376,22 +2468,20 @@
             chartVol: "24h Volume",
             chartLiq: "Liquidity",
             chartDex: "Primary DEX",
-            liveChartPillText: "Live Chart",
             chartTradeBtn: "↗ Trade on STON.fi",
-            chartDexBtn: "📈 View Pool & Chart on STON.fi",
             chartSyncing: "Syncing live STON.fi SLR pool data...",
             chartSyncedPrefix: "Live STON.fi feed • ",
             chartNoPoolNote: "Connected to STON.fi pool feed • Trade or add swaps on STON.fi to record new candles.",
             earnHeading: "EARN",
-            earnSub: "TEST MODE: Daily rewards, tasks & 50 SLR test withdrawal",
+            earnSub: "Daily rewards, tasks, 5,000 SLR hold & 20,000 SLR withdrawal",
             dailyCardTitle: "Daily Reward SLR",
             streakLabel: "Streak days",
             dailyClaimBtn: "Daily Reward",
             communityHeading: "Community, X Tasks & Partner Project",
             onchainHeading: "ON-CHAIN Holders (Connected Wallet)",
-            onchainSub: "TEST MODE: Wallet verification & 5,000 SLR hold bypassed for testing (Min withdraw: 50 SLR).",
-            earnBottomTitle: "📌 SLR Withdrawal & Hold Status (TEST)",
-            earnBottomDesc: "• TEST MODE ACTIVE<br>• Wallet verification (0.05 TON): <b>Bypassed for test</b><br>• Wallet hold (5,000 SLR): <b>Bypassed for test</b><br>• Test min withdrawal: <b>50 SLR</b> • Payout: <b>1 to 24 hours</b>",
+            onchainSub: "Verify wallet (0.1 TON), hold 5,000+ SLR & reach 20,000 SLR to unlock withdrawal.",
+            earnBottomTitle: "📌 SLR Withdrawal & Hold Requirements",
+            earnBottomDesc: "• Wallet verification: <b>0.1 TON</b> required<br>• Wallet hold requirement: <b>5,000 SLR</b> on-chain<br>• Minimum withdrawal balance: <b>20,000 SLR</b> • Payout: <b>1 to 24 hours</b>",
             mainBalShort: "Main Balance",
             walletHoldShort: "Wallet Hold",
             buySlrShort: "🛒 Buy SLR",
@@ -2409,10 +2499,10 @@
             submitWithdrawBtn: "Withdraw",
             totalHolding: "Total HOLDING (Wallet)",
             manageWalletPill: "Wallet ⓘ",
-            profileHoldHint: "TEST MODE: Min withdrawal <b>50 SLR</b> (Normal: 5,000 hold & 20,000 min)",
+            profileHoldHint: "Requires: <b>0.1 TON</b> verify + <b>5,000 SLR</b> hold + <b>20,000 SLR</b> balance",
             menuWallet: "💼 Open WALLET & Connect Tonkeeper",
             menuHistory: "🕒 SLR Withdrawal History",
-            menuRules: "📜 SLR Rules (Test Min Withdraw: 50 SLR)",
+            menuRules: "📜 SLR Rules (0.1 TON • 5,000 Hold • 20,000 Min)",
             menuPrivacy: "🛡️ Privacy Policy",
             dockUpgrade: "Upgrade",
             dockSpin: "Spin",
@@ -2422,9 +2512,9 @@
             dockFriends: "Friends",
             dockProfile: "Profile",
             closeBtn: "Close ✕",
-            walletModalSub: "TEST MODE: Verification & hold bypassed • Min withdrawal: 50 SLR",
-            verify005Ton: "Verify Wallet with 0.05 TON (Test Ready)",
-            verified005Ton: "✅ Wallet Ready (Test Mode)",
+            walletModalSub: "Verify (0.1 TON) + Hold 5,000 SLR + Balance 20,000 SLR",
+            verify01Ton: "Verify Wallet with 0.1 TON",
+            verified01Ton: "✅ Wallet Verified (0.1 TON)",
             walletSyncTitle: "Real On-Chain SLR Hold Verification",
             walletSyncDesc: "Tracks only SLR contract balance in your connected TON wallet.",
             checkOnchainBtn: "🔍 Check Real SLR Hold on Blockchain",
@@ -2432,13 +2522,13 @@
             lblTxOptional: "Optional purchase TX hash proof:",
             txPlaceholder: "TON Transaction Hash (optional)",
             saveTxBtn: "Record TX",
-            lblWithdrawAmt: "Withdraw amount (TEST Min 50 SLR):",
-            withdrawAmtPlaceholder: "Min 50 (e.g. 50)",
-            withdrawAmtUnlockedPlaceholder: "Min 50 (e.g. 50)",
+            lblWithdrawAmt: "Withdraw amount (Min 20,000 SLR):",
+            withdrawAmtPlaceholder: "Locked (Min 20,000 SLR)",
+            withdrawAmtUnlockedPlaceholder: "Min 20,000 SLR",
             lblWithdrawAddr: "Connected Tonkeeper Wallet Address:",
             notConnectedAddr: "Not connected",
             payoutTimeNote: "⏱ Payouts take 1 to 24 hours directly to your connected Tonkeeper wallet.",
-            buyBtnPlain: "خرید SLR",
+            buyBtnPlain: "Buy SLR",
             taskDone: "Done ✓",
             taskNotInvited: "Not invited",
             taskPendingBuy: "Pending buy",
@@ -2447,9 +2537,9 @@
             holdLabel2: "Hold ON-CHAIN at 10,000 SLR",
             holdLabel3: "Hold ON-CHAIN at 25,000 SLR",
             claimedBadge: "Claimed ✓",
-            toastVerifyRequired: "⚠️ Verify your wallet (0.05 TON) first to activate mining units!",
+            toastVerifyRequired: "⚠️ Verify your wallet (0.1 TON) first to activate mining units!",
             toastGoBuyToHold: "📋 SLR contract copied! Buy at least 5,000 SLR on STON.fi, then verify hold.",
-            toastClaimNotVerified: "⚠️ Complete wallet verification first to extract and claim SLR.",
+            toastClaimNotVerified: "⚠️ Complete wallet verification (0.1 TON) first to extract and claim SLR.",
             toastNothingToClaim: "No mined SLR ready to claim yet.",
             toastClaimSuccess: "✅ Mined SLR added to main balance.",
             toastWalletUpdated: "✅ SLR wallet hold updated: ",
@@ -2494,10 +2584,394 @@
 
         const i18n = {
             "en-us": { ...baseEnglishPack, flag: "🇺🇸", shortName: "United States" },
-            ru: { ...baseEnglishPack, flag: "🇷🇺", shortName: "Russia" },
-            zh: { ...baseEnglishPack, flag: "🇨🇳", shortName: "China" },
-            de: { ...baseEnglishPack, flag: "🇩🇪", shortName: "Germany" },
-            hi: { ...baseEnglishPack, flag: "🇮🇳", shortName: "India" },
+            ru: {
+                ...baseEnglishPack,
+                flag: "🇷🇺",
+                shortName: "Russia",
+                cardWalletHold: "Холд в TON-кошельке",
+                cardInappSlr: "SLR в приложении",
+                miningStatus: "Майнинг • Добыча SLR",
+                miningPausedUnverified: "Пауза • Подтвердите кошелек (0.1 TON)",
+                perDay: "SLR в день",
+                claimMined: "⛏ Забрать SLR",
+                statLevel: "УРОВЕНЬ",
+                statCrew: "КОМАНДА",
+                activeUnits: "Активные юниты",
+                statHolding: "ХОЛД",
+                minHoldSub: "SLR (Холд 5 000+)",
+                crewTitle: "Ваша команда (юниты холда SLR)",
+                crewTasksBtn: "Задания SLR",
+                minerWord: "юнит",
+                activeBadge: "Активен ✓",
+                holdReqPrefix: "Холд",
+                buyToHoldBtn: "🛒 Холд",
+                verifyFirstBtn: "🔒 Проверка",
+                wheelSpinBtnText: "КРУТИТЬ",
+                wheelSpinningText: "ВРАЩЕНИЕ...",
+                swapHeading: "Обмен SLR",
+                swapSub: "Покупайте SLR в приложении за TON из подключенного кошелька Tonkeeper",
+                swapFromLabel: "Отдаете (TON кошелек)",
+                swapToLabel: "Получаете (SLR в приложении)",
+                swapBtnText: "🔄 Обменять TON на SLR",
+                swapFeeLabel: "Комиссия обмена",
+                chartHeading: "Живой график SLR",
+                chartSub: "Данные пула STON.fi и курс Solaris (SLR) в реальном времени",
+                chartLiveTitle: "ТЕКУЩИЙ КУРС SLR",
+                chartVol: "Объем 24ч",
+                chartLiq: "Ликвидность",
+                chartDex: "Основной DEX",
+                chartTradeBtn: "↗ Торговать на STON.fi",
+                earnHeading: "ЗАРАБОТОК",
+                earnSub: "Ежедневные награды, задания, холд 5 000 SLR и вывод от 20 000 SLR",
+                dailyCardTitle: "Ежедневная награда SLR",
+                streakLabel: "Дней подряд",
+                dailyClaimBtn: "Ежедневный бонус",
+                communityHeading: "Сообщество, задания X и партнер",
+                onchainHeading: "ON-CHAIN холдеры (кошелек)",
+                onchainSub: "Проверка (0.1 TON), холд от 5 000 SLR и баланс от 20 000 SLR для вывода.",
+                earnBottomTitle: "📌 Условия холда и вывода SLR",
+                earnBottomDesc: "• Проверка кошелька: <b>0.1 TON</b><br>• Требуемый холд: <b>5 000 SLR</b> на блокчейне<br>• Минимум для вывода: <b>20 000 SLR</b> • Выплата: <b>1–24 ч</b>",
+                mainBalShort: "Баланс",
+                walletHoldShort: "Холд кошелька",
+                buySlrShort: "🛒 Купить SLR",
+                walletShort: "💼 КОШЕЛЕК",
+                friendsTitle: "Приглашайте друзей и получайте SLR",
+                friendsDesc: "Получайте <b>15%</b> от майнинга друзей и <b>+100 SLR</b> за каждого приглашенного.",
+                personalRefLink: "Ваша реферальная ссылка",
+                inviteBtn: "Пригласить друга",
+                friendsCount: "Друзья",
+                friendsEarned: "Доход с друзей",
+                friendsReady: "Доступные реферальные бонусы",
+                claimBtn: "Забрать",
+                langLabel: "Язык",
+                withdrawBtn: "↓ Вывод",
+                submitWithdrawBtn: "Вывести",
+                totalHolding: "Общий ХОЛД (кошелек)",
+                manageWalletPill: "Кошелек ⓘ",
+                profileHoldHint: "Нужно: проверка <b>0.1 TON</b> + холд <b>5 000 SLR</b> + баланс <b>20 000 SLR</b>",
+                menuWallet: "💼 Открыть КОШЕЛЕК и подключить Tonkeeper",
+                menuHistory: "🕒 История выводов SLR",
+                menuRules: "📜 Правила SLR (0.1 TON • Холд 5 000 • Мин. 20 000)",
+                menuPrivacy: "🛡️ Политика конфиденциальности",
+                dockUpgrade: "Улучшения",
+                dockSpin: "Рулетка",
+                dockSwap: "Обмен",
+                dockChart: "График",
+                dockEarn: "Задания",
+                dockFriends: "Друзья",
+                dockProfile: "Профиль",
+                closeBtn: "Закрыть ✕",
+                walletModalSub: "Проверка (0.1 TON) + Холд 5 000 SLR + Баланс 20 000 SLR",
+                verify01Ton: "Подтвердить кошелек за 0.1 TON",
+                verified01Ton: "✅ Кошелек подтвержден (0.1 TON)",
+                walletSyncTitle: "Проверка реального холда SLR на блокчейне",
+                walletSyncDesc: "Проверяет только баланс токена SLR в подключенном TON-кошельке.",
+                checkOnchainBtn: "🔍 Проверить реальный холд SLR",
+                checkingOnchainBtn: "⏳ Проверка блокчейна...",
+                lblTxOptional: "Хэш транзакции покупки (необязательно):",
+                txPlaceholder: "Хэш транзакции TON (необязательно)",
+                saveTxBtn: "Сохранить TX",
+                lblWithdrawAmt: "Сумма вывода (Мин. 20 000 SLR):",
+                withdrawAmtPlaceholder: "Закрыто (Мин. 20 000 SLR)",
+                withdrawAmtUnlockedPlaceholder: "Мин. 20 000 SLR",
+                lblWithdrawAddr: "Адрес подключенного кошелька Tonkeeper:",
+                notConnectedAddr: "Не подключен",
+                payoutTimeNote: "⏱ Выплаты занимают от 1 до 24 часов на подключенный кошелек.",
+                buyBtnPlain: "Купить SLR",
+                toastVerifyRequired: "⚠️ Сначала подтвердите кошелек (0.1 TON) для активации майнинга!",
+                toastClaimNotVerified: "⚠️ Сначала пройдите проверку кошелька (0.1 TON) для получения SLR."
+            },
+            zh: {
+                ...baseEnglishPack,
+                flag: "🇨🇳",
+                shortName: "China",
+                cardWalletHold: "TON钱包持仓",
+                cardInappSlr: "应用内 SLR",
+                miningStatus: "挖矿中 • SLR 提取",
+                miningPausedUnverified: "已暂停 • 验证钱包 (0.1 TON) 开始挖矿",
+                perDay: "SLR / 天",
+                claimMined: "⛏ 领取 SLR",
+                statLevel: "等级",
+                statCrew: "矿机团队",
+                activeUnits: "活跃矿机",
+                statHolding: "持仓",
+                minHoldSub: "SLR (持仓 5,000+)",
+                crewTitle: "你的矿机团队 (SLR 持仓单元)",
+                crewTasksBtn: "SLR 任务",
+                minerWord: "矿机",
+                activeBadge: "已激活 ✓",
+                holdReqPrefix: "持仓",
+                buyToHoldBtn: "🛒 持仓",
+                verifyFirstBtn: "🔒 验证",
+                wheelSpinBtnText: "开始抽奖",
+                wheelSpinningText: "转动中...",
+                swapHeading: "SLR 闪兑",
+                swapSub: "使用已连接的 Tonkeeper 钱包中的 TON 兑换应用内 SLR",
+                swapFromLabel: "支付 (TON 钱包)",
+                swapToLabel: "获得 (应用内 SLR)",
+                swapBtnText: "🔄 兑换 TON 为 SLR",
+                swapFeeLabel: "兑换手续费",
+                chartHeading: "SLR 实时行情",
+                chartSub: "STON.fi 资金池与 Solaris (SLR) 实时价格",
+                chartLiveTitle: "实时 SLR 价格",
+                chartVol: "24小时成交量",
+                chartLiq: "流动性",
+                chartDex: "主 DEX",
+                chartTradeBtn: "↗ 在 STON.fi 交易",
+                earnHeading: "赚取 SLR",
+                earnSub: "每日奖励、任务、5,000 SLR 持仓与 20,000 SLR 提现",
+                dailyCardTitle: "每日 SLR 奖励",
+                streakLabel: "连续签到天数",
+                dailyClaimBtn: "领取每日奖励",
+                communityHeading: "社区、X 任务与合作伙伴",
+                onchainHeading: "链上持仓者 (已连接钱包)",
+                onchainSub: "需完成 0.1 TON 钱包验证、持仓 5,000+ SLR 且余额达 20,000 SLR 方可提现。",
+                earnBottomTitle: "📌 SLR 提现与持仓要求",
+                earnBottomDesc: "• 钱包验证：需支付 <b>0.1 TON</b><br>• 链上持仓要求：<b>5,000 SLR</b><br>• 最低提现余额：<b>20,000 SLR</b> • 到账时间：<b>1–24 小时</b>",
+                mainBalShort: "主余额",
+                walletHoldShort: "钱包持仓",
+                buySlrShort: "🛒 购买 SLR",
+                walletShort: "💼 钱包",
+                friendsTitle: "邀请好友赚取 SLR",
+                friendsDesc: "获得好友挖矿收益的 <b>15%</b>，每邀请一位好友额外得 <b>+100 SLR</b>。",
+                personalRefLink: "你的专属邀请链接",
+                inviteBtn: "邀请好友",
+                friendsCount: "好友数",
+                friendsEarned: "好友收益",
+                friendsReady: "可领取邀请奖励",
+                claimBtn: "领取",
+                langLabel: "语言",
+                withdrawBtn: "↓ 提现",
+                submitWithdrawBtn: "提现",
+                totalHolding: "总持仓 (钱包)",
+                manageWalletPill: "钱包 ⓘ",
+                profileHoldHint: "要求：<b>0.1 TON</b> 验证 + <b>5,000 SLR</b> 持仓 + <b>20,000 SLR</b> 余额",
+                menuWallet: "💼 打开钱包并连接 Tonkeeper",
+                menuHistory: "🕒 SLR 提现记录",
+                menuRules: "📜 SLR 规则 (0.1 TON • 5,000 持仓 • 20,000 最低提现)",
+                menuPrivacy: "🛡️ 隐私政策",
+                dockUpgrade: "升级",
+                dockSpin: "转盘",
+                dockSwap: "兑换",
+                dockChart: "图表",
+                dockEarn: "任务",
+                dockFriends: "好友",
+                dockProfile: "我的",
+                closeBtn: "关闭 ✕",
+                walletModalSub: "验证 (0.1 TON) + 持仓 5,000 SLR + 余额 20,000 SLR",
+                verify01Ton: "支付 0.1 TON 验证钱包",
+                verified01Ton: "✅ 钱包已验证 (0.1 TON)",
+                walletSyncTitle: "链上真实 SLR 持仓查询",
+                walletSyncDesc: "仅查询已连接 TON 钱包中的 SLR 合约余额。",
+                checkOnchainBtn: "🔍 查询链上真实 SLR 持仓",
+                checkingOnchainBtn: "⏳ 正在查询链上数据...",
+                lblTxOptional: "可选购买交易哈希凭证：",
+                txPlaceholder: "TON 交易哈希（可选）",
+                saveTxBtn: "记录 TX",
+                lblWithdrawAmt: "提现数量（最低 20,000 SLR）：",
+                withdrawAmtPlaceholder: "已锁定（最低 20,000 SLR）",
+                withdrawAmtUnlockedPlaceholder: "最低 20,000 SLR",
+                lblWithdrawAddr: "已连接的 Tonkeeper 钱包地址：",
+                notConnectedAddr: "未连接",
+                payoutTimeNote: "⏱ 提现将在 1 到 24 小时内打入已连接的 Tonkeeper 钱包。",
+                buyBtnPlain: "购买 SLR",
+                toastVerifyRequired: "⚠️ 请先完成钱包验证 (0.1 TON) 以激活挖矿单元！",
+                toastClaimNotVerified: "⚠️ 请先完成钱包验证 (0.1 TON) 再领取挖矿 SLR。"
+            },
+            de: {
+                ...baseEnglishPack,
+                flag: "🇩🇪",
+                shortName: "Germany",
+                cardWalletHold: "TON-Wallet Hold",
+                cardInappSlr: "In-App SLR",
+                miningStatus: "Mining • SLR-Förderung",
+                miningPausedUnverified: "Pausiert • Wallet (0.1 TON) verifizieren",
+                perDay: "SLR pro Tag",
+                claimMined: "⛏ SLR abholen",
+                statLevel: "LEVEL",
+                statCrew: "CREW",
+                activeUnits: "Aktive Einheiten",
+                statHolding: "HOLDING",
+                minHoldSub: "SLR (Hold 5.000+)",
+                crewTitle: "Deine Crew (SLR Hold-Einheiten)",
+                crewTasksBtn: "SLR-Aufgaben",
+                minerWord: "Miner",
+                activeBadge: "Aktiv ✓",
+                holdReqPrefix: "Hold",
+                buyToHoldBtn: "🛒 Hold",
+                verifyFirstBtn: "🔒 Prüfen",
+                wheelSpinBtnText: "RAD DREHEN",
+                wheelSpinningText: "DREHT...",
+                swapHeading: "SLR Swap",
+                swapSub: "Kaufe In-App-SLR mit TON aus deinem verbundenen Tonkeeper-Wallet",
+                swapFromLabel: "Von (TON Wallet)",
+                swapToLabel: "Zu (In-App SLR)",
+                swapBtnText: "🔄 TON in SLR tauschen",
+                swapFeeLabel: "Swap-Gebühr",
+                chartHeading: "SLR Live-Chart",
+                chartSub: "Echtzeit-STON.fi-Pool & Kursdaten für Solaris (SLR)",
+                chartLiveTitle: "LIVE SLR-KURS",
+                chartVol: "24h-Volumen",
+                chartLiq: "Liquidität",
+                chartDex: "Haupt-DEX",
+                chartTradeBtn: "↗ Auf STON.fi handeln",
+                earnHeading: "VERDIENEN",
+                earnSub: "Tagesboni, Aufgaben, 5.000 SLR Hold & 20.000 SLR Auszahlung",
+                dailyCardTitle: "Tagesbelohnung SLR",
+                streakLabel: "Tage in Folge",
+                dailyClaimBtn: "Tagesbelohnung",
+                communityHeading: "Community, X-Aufgaben & Partner",
+                onchainHeading: "ON-CHAIN Halter (Verbundenes Wallet)",
+                onchainSub: "Wallet (0.1 TON) prüfen, 5.000+ SLR halten & 20.000 SLR Guthaben für Auszahlung.",
+                earnBottomTitle: "📌 SLR Auszahlungs- & Hold-Bedingungen",
+                earnBottomDesc: "• Wallet-Verifizierung: <b>0.1 TON</b> erforderlich<br>• On-Chain Hold: <b>5.000 SLR</b><br>• Mindestauszahlung: <b>20.000 SLR</b> • Dauer: <b>1–24 Std.</b>",
+                mainBalShort: "Guthaben",
+                walletHoldShort: "Wallet Hold",
+                buySlrShort: "🛒 SLR kaufen",
+                walletShort: "💼 WALLET",
+                friendsTitle: "Freunde einladen & SLR verdienen",
+                friendsDesc: "Erhalte <b>15%</b> vom Mining deiner Freunde und <b>+100 SLR</b> pro Einladung.",
+                personalRefLink: "Dein persönlicher Einladungslink",
+                inviteBtn: "Freund einladen",
+                friendsCount: "Freunde",
+                friendsEarned: "Freunde-Bonus",
+                friendsReady: "Bereite Empfehlungsboni",
+                claimBtn: "Abholen",
+                langLabel: "Sprache",
+                withdrawBtn: "↓ Auszahlen",
+                submitWithdrawBtn: "Auszahlen",
+                totalHolding: "Gesamt-HOLDING (Wallet)",
+                manageWalletPill: "Wallet ⓘ",
+                profileHoldHint: "Benötigt: <b>0.1 TON</b> Verifizierung + <b>5.000 SLR</b> Hold + <b>20.000 SLR</b>",
+                menuWallet: "💼 WALLET öffnen & Tonkeeper verbinden",
+                menuHistory: "🕒 SLR Auszahlungsverlauf",
+                menuRules: "📜 SLR Regeln (0.1 TON • 5.000 Hold • 20.000 Min.)",
+                menuPrivacy: "🛡️ Datenschutz",
+                dockUpgrade: "Upgrade",
+                dockSpin: "Rad",
+                dockSwap: "Swap",
+                dockChart: "Chart",
+                dockEarn: "Earn",
+                dockFriends: "Freunde",
+                dockProfile: "Profil",
+                closeBtn: "Schließen ✕",
+                walletModalSub: "Verifizierung (0.1 TON) + Hold 5.000 SLR + Guthaben 20.000 SLR",
+                verify01Ton: "Wallet mit 0.1 TON verifizieren",
+                verified01Ton: "✅ Wallet verifiziert (0.1 TON)",
+                walletSyncTitle: "Echte On-Chain SLR Hold-Prüfung",
+                walletSyncDesc: "Prüft nur das SLR-Vertragsguthaben im verbundenen TON-Wallet.",
+                checkOnchainBtn: "🔍 Echten SLR Hold auf Blockchain prüfen",
+                checkingOnchainBtn: "⏳ Blockchain wird geprüft...",
+                lblTxOptional: "Optionaler Kauf-TX-Hash:",
+                txPlaceholder: "TON Transaktions-Hash (optional)",
+                saveTxBtn: "TX speichern",
+                lblWithdrawAmt: "Auszahlungsbetrag (Min. 20.000 SLR):",
+                withdrawAmtPlaceholder: "Gesperrt (Min. 20.000 SLR)",
+                withdrawAmtUnlockedPlaceholder: "Min. 20.000 SLR",
+                lblWithdrawAddr: "Verbundene Tonkeeper-Wallet-Adresse:",
+                notConnectedAddr: "Nicht verbunden",
+                payoutTimeNote: "⏱ Auszahlungen dauern 1 bis 24 Stunden direkt auf dein verbundenes Wallet.",
+                buyBtnPlain: "SLR kaufen",
+                toastVerifyRequired: "⚠️ Verifiziere zuerst dein Wallet (0.1 TON), um Mining-Einheiten zu aktivieren!",
+                toastClaimNotVerified: "⚠️ Schließe zuerst die Wallet-Verifizierung (0.1 TON) ab, um SLR abzuholen."
+            },
+            hi: {
+                ...baseEnglishPack,
+                flag: "🇮🇳",
+                shortName: "India",
+                cardWalletHold: "TON वॉलेट होल्ड",
+                cardInappSlr: "इन-ऐप SLR",
+                miningStatus: "माइनिंग • SLR एक्सट्रैक्शन",
+                miningPausedUnverified: "रुका हुआ • वॉलेट (0.1 TON) वेरिफाई करें",
+                perDay: "SLR प्रति दिन",
+                claimMined: "⛏ SLR क्लेम करें",
+                statLevel: "लेवल",
+                statCrew: "क्रू",
+                activeUnits: "सक्रिय यूनिट्स",
+                statHolding: "होल्डिंग",
+                minHoldSub: "SLR (होल्ड 5,000+)",
+                crewTitle: "आपका क्रू (SLR होल्ड यूनिट्स)",
+                crewTasksBtn: "SLR टास्क",
+                minerWord: "माइनर",
+                activeBadge: "सक्रिय ✓",
+                holdReqPrefix: "होल्ड",
+                buyToHoldBtn: "🛒 होल्ड",
+                verifyFirstBtn: "🔒 वेरिफाई",
+                wheelSpinBtnText: "व्हील घुमाएं",
+                wheelSpinningText: "घूम रहा है...",
+                swapHeading: "SLR स्वैप",
+                swapSub: "कनेक्टेड Tonkeeper वॉलेट के TON से इन-ऐप SLR खरीदें",
+                swapFromLabel: "से (TON वॉलेट)",
+                swapToLabel: "को (इन-ऐप SLR)",
+                swapBtnText: "🔄 TON को SLR में स्वैप करें",
+                swapFeeLabel: "स्वैप शुल्क",
+                chartHeading: "SLR लाइव चार्ट",
+                chartSub: "STON.fi पूल और Solaris (SLR) का लाइव भाव",
+                chartLiveTitle: "लाइव SLR कीमत",
+                chartVol: "24 घंटे वॉल्यूम",
+                chartLiq: "लिक्विडिटी",
+                chartDex: "मुख्य DEX",
+                chartTradeBtn: "↗ STON.fi पर ट्रेड करें",
+                earnHeading: "कमाएं (EARN)",
+                earnSub: "दैनिक इनाम, टास्क, 5,000 SLR होल्ड और 20,000 SLR निकासी",
+                dailyCardTitle: "दैनिक SLR इनाम",
+                streakLabel: "लगातार दिन",
+                dailyClaimBtn: "दैनिक इनाम",
+                communityHeading: "कम्युनिटी, X टास्क और पार्टनर",
+                onchainHeading: "ON-CHAIN होल्डर्स (कनेक्टेड वॉलेट)",
+                onchainSub: "0.1 TON वॉलेट वेरिफिकेशन, 5,000+ SLR होल्ड और 20,000 SLR बैलेंस पर निकासी खुलेगी।",
+                earnBottomTitle: "📌 SLR निकासी और होल्ड नियम",
+                earnBottomDesc: "• वॉलेट वेरिफिकेशन: <b>0.1 TON</b> ज़रूरी<br>• ऑन-चेन होल्ड: <b>5,000 SLR</b><br>• न्यूनतम निकासी: <b>20,000 SLR</b> • भुगतान: <b>1 से 24 घंटे</b>",
+                mainBalShort: "मुख्य बैलेंस",
+                walletHoldShort: "वॉलेट होल्ड",
+                buySlrShort: "🛒 SLR खरीदें",
+                walletShort: "💼 वॉलेट",
+                friendsTitle: "दोस्तों को बुलाएं और SLR कमाएं",
+                friendsDesc: "दोस्तों की माइनिंग से <b>15%</b> पाएं और हर रेफरल पर <b>+100 SLR</b> कमाएं।",
+                personalRefLink: "आपका रेफरल लिंक",
+                inviteBtn: "दोस्त बुलाएं",
+                friendsCount: "दोस्त",
+                friendsEarned: "दोस्तों से कमाई",
+                friendsReady: "तैयार रेफरल इनाम",
+                claimBtn: "क्लेम",
+                langLabel: "भाषा",
+                withdrawBtn: "↓ निकासी",
+                submitWithdrawBtn: "निकासी करें",
+                totalHolding: "कुल होल्डिंग (वॉलेट)",
+                manageWalletPill: "वॉलेट ⓘ",
+                profileHoldHint: "ज़रूरी: <b>0.1 TON</b> वेरिफाई + <b>5,000 SLR</b> होल्ड + <b>20,000 SLR</b> बैलेंस",
+                menuWallet: "💼 वॉलेट खोलें और Tonkeeper जोड़ें",
+                menuHistory: "🕒 SLR निकासी हिस्ट्री",
+                menuRules: "📜 SLR नियम (0.1 TON • 5,000 होल्ड • 20,000 न्यूनतम)",
+                menuPrivacy: "🛡️ गोपनीयता नीति",
+                dockUpgrade: "अपग्रेड",
+                dockSpin: "स्पिन",
+                dockSwap: "स्वैप",
+                dockChart: "चार्ट",
+                dockEarn: "अर्न",
+                dockFriends: "दोस्त",
+                dockProfile: "प्रोफ़ाइल",
+                closeBtn: "बंद करें ✕",
+                walletModalSub: "वेरिफाई (0.1 TON) + होल्ड 5,000 SLR + बैलेंस 20,000 SLR",
+                verify01Ton: "0.1 TON से वॉलेट वेरिफाई करें",
+                verified01Ton: "✅ वॉलेट वेरिफाइड (0.1 TON)",
+                walletSyncTitle: "ब्लॉकचेन पर असली SLR होल्ड जांचें",
+                walletSyncDesc: "कनेक्टेड TON वॉलेट में केवल SLR कॉन्ट्रैक्ट बैलेंस जांचता है।",
+                checkOnchainBtn: "🔍 ब्लॉकचेन पर SLR होल्ड जांचें",
+                checkingOnchainBtn: "⏳ ब्लॉकचेन जांच जारी...",
+                lblTxOptional: "वैकल्पिक खरीद TX हैश:",
+                txPlaceholder: "TON ट्रांजैक्शन हैश (वैकल्पिक)",
+                saveTxBtn: "TX सेव करें",
+                lblWithdrawAmt: "निकासी राशि (न्यूनतम 20,000 SLR):",
+                withdrawAmtPlaceholder: "लॉक है (न्यूनतम 20,000 SLR)",
+                withdrawAmtUnlockedPlaceholder: "न्यूनतम 20,000 SLR",
+                lblWithdrawAddr: "कनेक्टेड Tonkeeper वॉलेट पता:",
+                notConnectedAddr: "कनेक्ट नहीं है",
+                payoutTimeNote: "⏱ भुगतान 1 से 24 घंटे में सीधे आपके कनेक्टेड वॉलेट में आता है।",
+                buyBtnPlain: "SLR खरीदें",
+                toastVerifyRequired: "⚠️ माइनिंग यूनिट सक्रिय करने के लिए पहले वॉलेट (0.1 TON) वेरिफाई करें!",
+                toastClaimNotVerified: "⚠️ SLR क्लेम करने के लिए पहले वॉलेट वेरिफिकेशन (0.1 TON) पूरा करें।"
+            },
             fa: {
                 dir: "rtl",
                 flag: "🇮🇷",
@@ -2505,12 +2979,13 @@
                 cardWalletHold: "هولد ولت TON",
                 cardInappSlr: "موجودی درون‌رباتی SLR",
                 cardBuyBtn: "Buy Token on STON.fi",
-                miningStatus: "در حال جمع شدن • استخراج SLR (تست)",
+                miningStatus: "در حال جمع شدن • استخراج SLR",
+                miningPausedUnverified: "متوقف • ابتدا تایید ولت (0.1 TON) را انجام دهید",
                 perDay: "SLR در روز",
                 claimMined: "⛏ Claim SLR",
                 activeUnits: "واحد فعال",
-                minHoldSub: "SLR (حداقل تست 50)",
-                crewTitle: "Crew تو (حالت تستی فعال)",
+                minHoldSub: "SLR (هولد 5,000+)",
+                crewTitle: "Crew تو (واحدهای هولد SLR)",
                 crewTasksBtn: "تسک‌های SLR",
                 minerWord: "واحد",
                 activeBadge: "فعال ✓",
@@ -2531,22 +3006,20 @@
                 chartVol: "حجم ۲۴ ساعته",
                 chartLiq: "نقدینگی استخر",
                 chartDex: "صرافی اصلی",
-                liveChartPillText: "Live Chart",
                 chartTradeBtn: "↗ معامله در STON.fi",
-                chartDexBtn: "📈 مشاهده چارت و استخر در STON.fi",
                 chartSyncing: "در حال دریافت اطلاعات زنده استخر SLR از STON.fi...",
                 chartSyncedPrefix: "به‌روزرسانی زنده STON.fi • ",
                 chartNoPoolNote: "متصل به شبکه STON.fi • با انجام معامله روی استخر، کندل‌های جدید ثبت می‌شوند.",
-                earnHeading: "EARN (حالت تست)",
-                earnSub: "حالت تستی: قفل‌ها موقتاً برداشته شده‌اند • حداقل برداشت تست: 50 SLR",
+                earnHeading: "EARN",
+                earnSub: "پاداش روزانه، تسک‌ها، هولد 5,000 SLR و حداقل برداشت 20,000 SLR",
                 dailyCardTitle: "پاداش روزانه SLR",
                 streakLabel: "روز پشت سر هم",
                 dailyClaimBtn: "دریافت پاداش روزانه",
                 communityHeading: "تسک‌های توییتر (X)، کامیونیتی و MMIX",
-                onchainHeading: "هولدرهای ON-CHAIN (حالت تست)",
-                onchainSub: "حالت تستی فعال است: تایید ولت 0.05 TON و هولد 5,000 موقتاً غیرفعال شده و حداقل برداشت روی 50 SLR قرار گرفته است.",
-                earnBottomTitle: "📌 وضعیت برداشت و هولد SLR (تستی)",
-                earnBottomDesc: "• حالت تستی فعال است<br>• تایید ولت (0.05 TON): <b>موقتاً غیرفعال برای تست</b><br>• هولد 5,000 SLR در ولت: <b>موقتاً غیرفعال برای تست</b><br>• حداقل برداشت تستی: <b>50 SLR</b> • ارسال به پی‌وی ربات فعال است",
+                onchainHeading: "هولدرهای ON-CHAIN (کیف‌پول متصل)",
+                onchainSub: "برای باز شدن برداشت باید تایید ولت (0.1 TON)، هولد حداقل 5,000 SLR و موجودی 20,000 SLR کامل شوند.",
+                earnBottomTitle: "📌 شرایط برداشت و هولد SLR",
+                earnBottomDesc: "• تایید ولت: <b>0.1 TON</b> الزامی است<br>• هولد مورد نیاز در ولت: <b>5,000 SLR</b><br>• حداقل موجودی برداشت: <b>20,000 SLR</b> • زمان واریز: <b>1 الی 24 ساعت</b>",
                 mainBalShort: "موجودی اصلی",
                 walletHoldShort: "هولد ولت",
                 buySlrShort: "🛒 خرید SLR",
@@ -2564,10 +3037,10 @@
                 submitWithdrawBtn: "Withdraw",
                 totalHolding: "HOLDING کل (کیف‌پول)",
                 manageWalletPill: "مدیریت ولت ⓘ",
-                profileHoldHint: "حالت تستی: حداقل برداشت <b>50 SLR</b> (حالت اصلی: هولد 5,000 و حداقل برداشت 20,000)",
+                profileHoldHint: "شرایط باز شدن برداشت: تایید ولت <b>0.1 TON</b> + هولد <b>5,000 SLR</b> + موجودی <b>20,000 SLR</b>",
                 menuWallet: "💼 باز کردن صفحه WALLET و اتصال Tonkeeper",
                 menuHistory: "🕒 فعالیت و تاریخچه برداشت SLR",
-                menuRules: "📜 شرایط و قوانین SLR (حالت تست: حداقل برداشت 50 SLR)",
+                menuRules: "📜 شرایط و قوانین SLR (تایید 0.1 TON • هولد 5,000 • حداقل 20,000)",
                 menuPrivacy: "🛡️ حریم خصوصی",
                 dockUpgrade: "Upgrade",
                 dockSpin: "گردونه",
@@ -2577,9 +3050,9 @@
                 dockFriends: "دوست‌ها",
                 dockProfile: "Profile",
                 closeBtn: "بستن ✕",
-                walletModalSub: "حالت تستی: تایید ولت و هولد موقتاً غیرفعال • حداقل برداشت: 50 SLR",
-                verify005Ton: "تایید ولت با 0.05 TON (فعال در تست)",
-                verified005Ton: "✅ ولت فعال است (حالت تست)",
+                walletModalSub: "تایید ولت (0.1 TON) + هولد 5,000 SLR + موجودی 20,000 SLR",
+                verify01Ton: "تایید ولت با 0.1 TON",
+                verified01Ton: "✅ ولت تایید شد (0.1 TON)",
                 walletSyncTitle: "استعلام واقعی موجودی همین توکن در بلاکچین",
                 walletSyncDesc: "فقط موجودی قرارداد جدید SLR در کیف‌پول متصل بررسی می‌شود و هیچ توکن دیگری لحاظ نمی‌شود.",
                 checkOnchainBtn: "🔍 استعلام واقعی هولد SLR از بلاکچین",
@@ -2587,12 +3060,12 @@
                 lblTxOptional: "ثبت هش تراکنش خرید (اختیاری):",
                 txPlaceholder: "هش تراکنش خرید در TON (اختیاری)",
                 saveTxBtn: "ثبت هش",
-                lblWithdrawAmt: "مقدار برداشت تستی (حداقل 50 SLR):",
-                withdrawAmtPlaceholder: "حداقل 50 (مثلاً 50)",
-                withdrawAmtUnlockedPlaceholder: "حداقل 50 (مثلاً 50)",
-                lblWithdrawAddr: "آدرس کیف‌پول متصل / مقصد تست:",
-                notConnectedAddr: "متصل نیست (در تست آزاد است)",
-                payoutTimeNote: "⏱ واریزی‌ها 1 الی 24 ساعت زمان می‌برد و پیام درخواست به پی‌وی ربات ارسال می‌شود.",
+                lblWithdrawAmt: "مقدار برداشت (حداقل 20,000 SLR):",
+                withdrawAmtPlaceholder: "قفل است (حداقل 20,000 SLR)",
+                withdrawAmtUnlockedPlaceholder: "حداقل 20,000 SLR",
+                lblWithdrawAddr: "آدرس کیف‌پول متصل Tonkeeper:",
+                notConnectedAddr: "متصل نیست",
+                payoutTimeNote: "⏱ واریزی‌ها 1 الی 24 ساعت زمان می‌برد و مستقیماً به کیف‌پول متصل Tonkeeper ارسال می‌شود.",
                 buyBtnPlain: "خرید SLR",
                 taskDone: "انجام شد ✓",
                 taskNotInvited: "دعوت نشده",
@@ -2602,9 +3075,9 @@
                 holdLabel2: "نگه دار ON-CHAIN رو 10,000 SLR",
                 holdLabel3: "نگه دار ON-CHAIN رو 25,000 SLR",
                 claimedBadge: "دریافت شد ✓",
-                toastVerifyRequired: "⚠️ ابتدا تایید ولت را انجام دهید تا واحدهای استخراج فعال شوند!",
+                toastVerifyRequired: "⚠️ ابتدا تایید ولت (0.1 TON) را انجام دهید تا واحدهای استخراج فعال شوند!",
                 toastGoBuyToHold: "📋 قرارداد SLR کپی شد! حداقل 5,000 SLR بخرید و در ولت هولد کنید.",
-                toastClaimNotVerified: "⚠️ برای دریافت استخراج، حتماً تایید ولت انجام بشه!",
+                toastClaimNotVerified: "⚠️ برای دریافت استخراج، حتماً تایید ولت (0.1 TON) انجام بشه!",
                 toastNothingToClaim: "هنوز SLR استخراج‌شده‌ای برای دریافت آماده نیست.",
                 toastClaimSuccess: "✅ پاداش استخراج SLR به موجودی اصلی اضافه شد.",
                 toastWalletUpdated: "✅ موجودی ولت SLR بروزرسانی شد: ",
@@ -2760,7 +3233,7 @@
 
         let state = {
             lang: "en-us",
-            balance: TEST_MODE ? 500 : 0,
+            balance: 0,
             unclaimed: 0,
             walletHold: 0,
             walletTonBalance: 0,
@@ -2776,7 +3249,7 @@
             lastDailyClaim: 0,
             lockStartAt: Date.now(),
             lastTick: Date.now(),
-            isVerifiedWallet: TEST_MODE ? true : false,
+            isVerifiedWallet: false,
             telegramId: "1007321991",
             userName: "mohammad",
             photoUrl: "",
@@ -2784,6 +3257,7 @@
             refEarned: 0,
             refPending: 0,
             withdrawHistory: [],
+            swapHistory: [],
             spinCooldownUntil: 0,
             wheelRotationDeg: 0,
             lastWheelPrizeLabel: ""
@@ -3001,6 +3475,7 @@
             poolAddress: "",
             dsPairUrl: "",
             timeframe: "24H",
+            displayMode: "line",
             points: [],
             hasPoolData: false,
             lastUpdated: 0
@@ -3103,6 +3578,21 @@
                 });
                 if (txRes) {
                     state.balance += slrReward;
+                    if (!Array.isArray(state.swapHistory)) state.swapHistory = [];
+                    state.swapHistory.unshift({
+                        ton: Number(tonAmount.toFixed(4)),
+                        slr: slrReward,
+                        rate,
+                        date: new Date().toLocaleString("en-US", {
+                            month: "short",
+                            day: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit"
+                        })
+                    });
+                    if (state.swapHistory.length > 30) {
+                        state.swapHistory = state.swapHistory.slice(0, 30);
+                    }
                     if (inputEl) inputEl.value = "";
                     updateSwapOutputPreview();
                     await fetchTonCoinBalance(tonConnectUI.account.address, true);
@@ -3125,6 +3615,29 @@
             }
         }
 
+        function renderSwapHistory() {
+            const listEl = document.getElementById("swap-history-list");
+            const countEl = document.getElementById("swap-history-count");
+            if (!listEl) return;
+            const list = Array.isArray(state.swapHistory) ? state.swapHistory : [];
+            if (countEl) countEl.innerText = `${list.length} swap${list.length === 1 ? "" : "s"}`;
+
+            if (!list.length) {
+                listEl.innerHTML = `<div style="font-size:11px; color:#cbd5e1; text-align:center; padding:8px 4px; direction:ltr;">No swaps yet</div>`;
+                return;
+            }
+
+            listEl.innerHTML = list.map(item => `
+                <div class="swap-history-item">
+                    <div>
+                        <div class="swap-history-main">${Number(item.ton || 0)} TON → SLR</div>
+                        <div class="swap-history-sub">${item.date || ""} • Rate: 1 TON = ${Number(item.rate || DEFAULT_SWAP_SLR_PER_TON).toLocaleString()} SLR</div>
+                    </div>
+                    <div class="swap-history-gain">+${Number(item.slr || 0).toLocaleString()} SLR</div>
+                </div>
+            `).join("");
+        }
+
         function renderSwapView() {
             const heading = document.getElementById("swap-heading");
             if (!heading) return;
@@ -3143,6 +3656,7 @@
                 state.lang === "fa" ? `موجودی ولت: ${tonBalText}` : `Wallet TON: ${tonBalText}`;
 
             updateSwapOutputPreview();
+            renderSwapHistory();
         }
 
         function getUserReferralCode() {
@@ -3232,17 +3746,19 @@
         });
 
         function syncHoldCrewUnlocks() {
-            const set = new Set([1]);
-            if (TEST_MODE || (state.isVerifiedWallet && state.walletHold > 0)) {
-                crewUnits.forEach(u => {
-                    if (TEST_MODE || state.walletHold >= u.holdReq) set.add(u.id);
-                });
+            const set = new Set();
+            if (state.isVerifiedWallet) {
+                set.add(1);
+                if (state.walletHold > 0) {
+                    crewUnits.forEach(u => {
+                        if (state.walletHold >= u.holdReq) set.add(u.id);
+                    });
+                }
             }
             state.ownedCrewIds = Array.from(set).sort((a, b) => a - b);
         }
 
         function isUnitActive(unit) {
-            if (TEST_MODE) return true;
             if (!state.isVerifiedWallet) return false;
             if (unit.holdReq <= 0) return true;
             return state.walletHold >= unit.holdReq;
@@ -3293,20 +3809,45 @@
 
         function buildCleanTrendSeries(currentPrice, changePct, tf) {
             const localPts = getLocalPriceSnapshots();
-            if (localPts.length >= 4) return localPts.slice(-30);
-            const count = 22;
+            if (localPts.length >= 4) {
+                return localPts.slice(-24).map((pt, idx, arr) => {
+                    const prevP = idx > 0 ? Number(arr[idx - 1].price) : Number(pt.price);
+                    const p = Number(pt.price);
+                    const spread = Math.abs(p - prevP) * 0.6 || p * 0.015;
+                    return {
+                        ts: pt.ts,
+                        price: p,
+                        open: prevP,
+                        close: p,
+                        high: Math.max(prevP, p) + spread,
+                        low: Math.max(1e-12, Math.min(prevP, p) - spread)
+                    };
+                });
+            }
+            const count = 20;
             const nowSec = Math.floor(Date.now() / 1000);
             const stepSec = tf === "1H" ? 180 : tf === "24H" ? 4320 : tf === "7D" ? 30240 : 86400;
-            const base = currentPrice > 0 ? currentPrice : 1;
+            const base = currentPrice > 0 ? currentPrice : 0.001;
             const dirSign = (Number(changePct) || 0) < 0 ? -1 : 1;
             const span = Math.max(Math.abs((Number(changePct) || 0) / 100), 0.08) * base;
             const start = dirSign > 0 ? Math.max(1e-12, base - span) : base + span;
             const arr = [];
+            let prevClose = start;
             for (let i = 0; i < count; i++) {
                 const r = i / (count - 1);
                 const smoothCurve = Math.pow(r, 1.1) + Math.sin(r * Math.PI) * 0.04;
-                const price = i === count - 1 ? base : start + (base - start) * Math.min(1, smoothCurve);
-                arr.push({ ts: nowSec - (count - 1 - i) * stepSec, price });
+                const closeP = i === count - 1 ? base : start + (base - start) * Math.min(1, smoothCurve);
+                const openP = prevClose;
+                const wick = Math.abs(closeP - openP) * 0.55 + base * 0.012;
+                arr.push({
+                    ts: nowSec - (count - 1 - i) * stepSec,
+                    price: closeP,
+                    open: openP,
+                    close: closeP,
+                    high: Math.max(openP, closeP) + wick,
+                    low: Math.max(1e-12, Math.min(openP, closeP) - wick)
+                });
+                prevClose = closeP;
             }
             return arr;
         }
@@ -3328,10 +3869,20 @@
                         const json = await resp.json();
                         const list = json?.data?.attributes?.ohlcv_list || [];
                         if (Array.isArray(list) && list.length >= 2) {
-                            const parsed = list.slice().reverse().map(row => ({
-                                ts: Number(row[0]) || Math.floor(Date.now() / 1000),
-                                price: Number(row[4]) || Number(row[1]) || fallbackPrice
-                            })).filter(p => p.price > 0);
+                            const parsed = list.slice().reverse().map(row => {
+                                const o = Number(row[1]) || fallbackPrice;
+                                const h = Number(row[2]) || o;
+                                const l = Number(row[3]) || o;
+                                const c = Number(row[4]) || o;
+                                return {
+                                    ts: Number(row[0]) || Math.floor(Date.now() / 1000),
+                                    price: c,
+                                    open: o,
+                                    high: Math.max(o, h, c),
+                                    low: Math.max(1e-12, Math.min(o, l, c)),
+                                    close: c
+                                };
+                            }).filter(p => p.price > 0);
                             if (parsed.length >= 2) {
                                 marketState.points = parsed;
                                 return;
@@ -3459,17 +4010,12 @@
             drawChartCanvas();
         }
 
-        function getDirectStonfiPoolOrSwapUrl() {
-            if (marketState.poolAddress) return `https://app.ston.fi/pools/${marketState.poolAddress}`;
-            return stonfiSwapTokenUrl;
-        }
-
-        function openBestLiveChart() {
-            openExternalUrl(marketState.dsPairUrl || getDirectStonfiPoolOrSwapUrl());
-        }
-
-        function openPoolOrScreener() {
-            openExternalUrl(getDirectStonfiPoolOrSwapUrl());
+        function setChartDisplayMode(mode) {
+            if (mode !== "line" && mode !== "candle") return;
+            marketState.displayMode = mode;
+            document.getElementById("mode-line-btn")?.classList.toggle("active", mode === "line");
+            document.getElementById("mode-candle-btn")?.classList.toggle("active", mode === "candle");
+            drawChartCanvas();
         }
 
         function renderChartView() {
@@ -3484,9 +4030,7 @@
             document.getElementById("lbl-chart-vol").innerText = t("chartVol");
             document.getElementById("lbl-chart-liq").innerText = t("chartLiq");
             document.getElementById("lbl-chart-dex").innerText = t("chartDex");
-            document.getElementById("live-chart-pill-text").innerText = t("liveChartPillText");
             document.getElementById("chart-trade-btn").innerText = t("chartTradeBtn");
-            document.getElementById("chart-dexscreener-btn").innerText = t("chartDexBtn");
             document.getElementById("chart-dex-val").innerText = marketState.dexName || "STON.fi";
 
             priceUsdEl.innerText = formatUsdPrice(marketState.priceUsd);
@@ -3517,7 +4061,7 @@
             if (!canvas) return;
             const rect = canvas.getBoundingClientRect();
             const cssW = Math.max(260, Math.floor(rect.width || 340));
-            const cssH = 175;
+            const cssH = 180;
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
             canvas.width = cssW * dpr;
@@ -3536,7 +4080,7 @@
             ctx.strokeStyle = "rgba(250, 204, 21, 0.16)";
             ctx.lineWidth = 1;
             ctx.setLineDash([4, 4]);
-            [34, 88, 142].forEach(yPos => {
+            [36, 90, 144].forEach(yPos => {
                 ctx.beginPath();
                 ctx.moveTo(6, yPos);
                 ctx.lineTo(cssW - 6, yPos);
@@ -3544,61 +4088,109 @@
             });
             ctx.restore();
 
-            const prices = pts.map(p => Number(p.price) || 0);
-            let minP = Math.min(...prices);
-            let maxP = Math.max(...prices);
-            if (minP === maxP) {
-                minP = minP * 0.94 || 0;
-                maxP = (maxP * 1.06) || 1;
-            }
+            const padX = 12, padTop = 20, padBottom = 18;
+            const plotH = cssH - padTop - padBottom;
 
-            const padX = 10, padTop = 20, padBottom = 18;
-            const coords = pts.map((p, idx) => {
-                const x = padX + (idx / (pts.length - 1)) * (cssW - padX * 2);
-                const norm = (Number(p.price) - minP) / (maxP - minP);
-                const y = cssH - padBottom - norm * (cssH - padTop - padBottom);
-                return { x, y, ts: p.ts };
-            });
+            if (marketState.displayMode === "candle") {
+                const lows = pts.map(p => Number(p.low ?? p.price) || 0);
+                const highs = pts.map(p => Number(p.high ?? p.price) || 0);
+                let minP = Math.min(...lows);
+                let maxP = Math.max(...highs);
+                if (minP === maxP) {
+                    minP = minP * 0.94 || 0;
+                    maxP = (maxP * 1.06) || 1;
+                }
+                const toY = (v) => cssH - padBottom - (((Number(v) || 0) - minP) / (maxP - minP)) * plotH;
 
-            const isPositive = prices[prices.length - 1] >= prices[0];
-            const strokeColor = isPositive ? "#a3e635" : "#f87171";
-            const dotColor = isPositive ? "#fde047" : "#ef4444";
+                const stepW = (cssW - padX * 2) / pts.length;
+                const bodyW = Math.max(4, Math.min(11, stepW * 0.58));
 
-            const grad = ctx.createLinearGradient(0, padTop, 0, cssH);
-            if (isPositive) {
-                grad.addColorStop(0, "rgba(250, 204, 21, 0.34)");
-                grad.addColorStop(1, "rgba(132, 204, 22, 0.0)");
+                pts.forEach((p, idx) => {
+                    const cx = padX + idx * stepW + stepW / 2;
+                    const openV = Number(p.open ?? p.price) || 0;
+                    const closeV = Number(p.close ?? p.price) || 0;
+                    const highV = Number(p.high ?? Math.max(openV, closeV)) || 0;
+                    const lowV = Number(p.low ?? Math.min(openV, closeV)) || 0;
+
+                    const bullish = closeV >= openV;
+                    const color = bullish ? "#a3e635" : "#f87171";
+
+                    const yHigh = toY(highV);
+                    const yLow = toY(lowV);
+                    const yOpen = toY(openV);
+                    const yClose = toY(closeV);
+
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, yHigh);
+                    ctx.lineTo(cx, yLow);
+                    ctx.stroke();
+
+                    const boxTop = Math.min(yOpen, yClose);
+                    const boxH = Math.max(3, Math.abs(yClose - yOpen));
+                    ctx.fillStyle = bullish ? "rgba(163, 230, 53, 0.85)" : "rgba(248, 113, 113, 0.85)";
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 1.2;
+                    ctx.fillRect(cx - bodyW / 2, boxTop, bodyW, boxH);
+                    ctx.strokeRect(cx - bodyW / 2, boxTop, bodyW, boxH);
+                });
             } else {
-                grad.addColorStop(0, "rgba(239, 68, 68, 0.28)");
-                grad.addColorStop(1, "rgba(239, 68, 68, 0.0)");
+                const prices = pts.map(p => Number(p.price) || 0);
+                let minP = Math.min(...prices);
+                let maxP = Math.max(...prices);
+                if (minP === maxP) {
+                    minP = minP * 0.94 || 0;
+                    maxP = (maxP * 1.06) || 1;
+                }
+
+                const coords = pts.map((p, idx) => {
+                    const x = padX + (idx / (pts.length - 1)) * (cssW - padX * 2);
+                    const norm = (Number(p.price) - minP) / (maxP - minP);
+                    const y = cssH - padBottom - norm * plotH;
+                    return { x, y, ts: p.ts };
+                });
+
+                const isPositive = prices[prices.length - 1] >= prices[0];
+                const strokeColor = isPositive ? "#a3e635" : "#f87171";
+                const dotColor = isPositive ? "#fde047" : "#ef4444";
+
+                const grad = ctx.createLinearGradient(0, padTop, 0, cssH);
+                if (isPositive) {
+                    grad.addColorStop(0, "rgba(250, 204, 21, 0.34)");
+                    grad.addColorStop(1, "rgba(132, 204, 22, 0.0)");
+                } else {
+                    grad.addColorStop(0, "rgba(239, 68, 68, 0.28)");
+                    grad.addColorStop(1, "rgba(239, 68, 68, 0.0)");
+                }
+
+                ctx.beginPath();
+                ctx.moveTo(coords[0].x, coords[0].y);
+                for (let i = 1; i < coords.length; i++) ctx.lineTo(coords[i].x, coords[i].y);
+                ctx.lineTo(coords[coords.length - 1].x, cssH);
+                ctx.lineTo(coords[0].x, cssH);
+                ctx.closePath();
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(coords[0].x, coords[0].y);
+                for (let i = 1; i < coords.length; i++) ctx.lineTo(coords[i].x, coords[i].y);
+                ctx.strokeStyle = strokeColor;
+                ctx.lineWidth = 3;
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+                ctx.stroke();
+
+                const last = coords[coords.length - 1];
+                ctx.beginPath();
+                ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = dotColor;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "#ffffff";
+                ctx.stroke();
             }
-
-            ctx.beginPath();
-            ctx.moveTo(coords[0].x, coords[0].y);
-            for (let i = 1; i < coords.length; i++) ctx.lineTo(coords[i].x, coords[i].y);
-            ctx.lineTo(coords[coords.length - 1].x, cssH);
-            ctx.lineTo(coords[0].x, cssH);
-            ctx.closePath();
-            ctx.fillStyle = grad;
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.moveTo(coords[0].x, coords[0].y);
-            for (let i = 1; i < coords.length; i++) ctx.lineTo(coords[i].x, coords[i].y);
-            ctx.strokeStyle = strokeColor;
-            ctx.lineWidth = 3;
-            ctx.lineCap = "round";
-            ctx.lineJoin = "round";
-            ctx.stroke();
-
-            const last = coords[coords.length - 1];
-            ctx.beginPath();
-            ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
-            ctx.fillStyle = dotColor;
-            ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = "#ffffff";
-            ctx.stroke();
 
             const fmtLabel = (ts) => {
                 if (!ts) return "00:00";
@@ -3608,8 +4200,8 @@
                 }
                 return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
             };
-            const mid = coords[Math.floor(coords.length / 2)];
-            document.getElementById("chart-axis-start").innerText = fmtLabel(coords[0].ts);
+            const mid = pts[Math.floor(pts.length / 2)];
+            document.getElementById("chart-axis-start").innerText = fmtLabel(pts[0]?.ts);
             document.getElementById("chart-axis-mid").innerText = fmtLabel(mid?.ts);
             document.getElementById("chart-axis-end").innerText = state.lang === "fa" ? "اکنون" : "Now";
         }
@@ -3678,12 +4270,6 @@
                     state = { ...state, ...parsed };
                 } catch (e) {}
             }
-            if (TEST_MODE) {
-                state.isVerifiedWallet = true;
-                if ((Number(state.balance) || 0) < MIN_WITHDRAW_SLR) {
-                    state.balance = 500;
-                }
-            }
             const persistedCooldown = readPersistedSpinCooldownUntil();
             if (persistedCooldown > 0) state.spinCooldownUntil = persistedCooldown;
 
@@ -3698,6 +4284,7 @@
             reNormalizeAllSavedAddresses();
             if (!Array.isArray(state.openedXTasks)) state.openedXTasks = [];
             if (!state.submittedXLinks || typeof state.submittedXLinks !== "object") state.submittedXLinks = {};
+            if (!Array.isArray(state.swapHistory)) state.swapHistory = [];
 
             state.completedTasks = (state.completedTasks || []).filter(id => {
                 if (id === "buy_slr" && state.walletHold < MIN_HOLD_SLR) return false;
@@ -3706,7 +4293,7 @@
             });
             const now = Date.now();
             const sec = Math.max(0, (now - state.lastTick) / 1000);
-            if (state.isVerifiedWallet || TEST_MODE) {
+            if (state.isVerifiedWallet) {
                 state.unclaimed = Math.min(STORAGE_CAP_SLR, state.unclaimed + sec * (getDailyRate() / 86400));
             }
             state.lastTick = now;
@@ -3734,6 +4321,7 @@
         }
 
         function getDailyRate() {
+            if (!state.isVerifiedWallet) return 0;
             return crewUnits.filter(u => isUnitActive(u)).reduce((acc, u) => acc + u.daily, 0);
         }
 
@@ -3746,7 +4334,6 @@
         }
 
         function isWithdrawUnlocked() {
-            if (TEST_MODE) return state.balance >= MIN_WITHDRAW_SLR;
             return (
                 !!tonConnectUI.connected &&
                 !!state.isVerifiedWallet &&
@@ -3937,9 +4524,6 @@
 
         function openWalletModal() {
             closeLanguageMenu();
-            if (TEST_MODE && (Number(state.balance) || 0) < MIN_WITHDRAW_SLR) {
-                state.balance = 500;
-            }
             reNormalizeAllSavedAddresses();
             renderAll();
             document.getElementById("wallet-modal").style.display = "flex";
@@ -3951,18 +4535,7 @@
             document.getElementById(id).style.display = "none";
         }
 
-        async function verifyWalletWith005Ton() {
-            if (TEST_MODE) {
-                state.isVerifiedWallet = true;
-                saveState();
-                renderAll();
-                showTransientMessage(
-                    state.lang === "fa"
-                        ? "✅ حالت تست: تایید ولت بدون نیاز به پرداخت 0.05 TON فعال شد."
-                        : "✅ Test mode: Wallet verified without 0.05 TON payment."
-                );
-                return;
-            }
+        async function verifyWalletWith01Ton() {
             if (!tonConnectUI.connected) {
                 showTransientMessage(t("toastConnectWalletFirst"));
                 return;
@@ -3983,6 +4556,11 @@
                     syncHoldCrewUnlocks();
                     saveState();
                     renderAll();
+                    showTransientMessage(
+                        state.lang === "fa"
+                            ? "✅ تایید ولت (0.1 TON) انجام شد و استخراج فعال گردید!"
+                            : "✅ Wallet verified (0.1 TON) and mining activated!"
+                    );
                 }
             } catch (err) {
                 showTransientMessage(state.lang === "fa" ? "❌ تراکنش تایید ولت لغو یا ناموفق بود." : "❌ Wallet verification transaction cancelled or failed.");
@@ -3990,7 +4568,7 @@
         }
 
         function claimMinedSlr() {
-            if (!state.isVerifiedWallet && !TEST_MODE) {
+            if (!state.isVerifiedWallet) {
                 showTransientMessage(t("toastClaimNotVerified"), 3000);
                 return;
             }
@@ -4010,7 +4588,7 @@
             if (!unit) return;
             const unitName = t("crewNames")[id] || ("Unit " + id);
 
-            if (!state.isVerifiedWallet && !TEST_MODE) {
+            if (!state.isVerifiedWallet) {
                 showTransientMessage(t("toastVerifyRequired"), 2800);
                 return;
             }
@@ -4157,7 +4735,7 @@
         function claimHoldTier(target) {
             const tier = holdTiers.find(x => x.target === target);
             if (!tier) return;
-            if (state.walletHold < tier.target && !TEST_MODE) {
+            if (state.walletHold < tier.target) {
                 showTransientMessage(
                     state.lang === "fa"
                         ? `⚠️ موجودی تاییدشده ولت کمتر از ${tier.target.toLocaleString()} SLR است.`
@@ -4203,15 +4781,16 @@
         }
 
         function calcWithdrawFee() {
-            return TEST_MODE ? 0 : WITHDRAW_FEE_SLR;
+            return WITHDRAW_FEE_SLR;
         }
 
         function sendWithdrawMessageToBotPv(record) {
-            const exactWallet = formatTonAddressToUQ(record.address || getExactConnectedWalletAddress()) || "TEST_WALLET_UNCONNECTED";
+            const exactWallet = formatTonAddressToUQ(record.address || getExactConnectedWalletAddress());
+            if (!exactWallet) return;
             const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
             const usernameText = tgUser?.username ? `@${tgUser.username}` : "";
             const pvText =
-                `🔔 درخواست برداشت جدید SLR ${TEST_MODE ? "(تستی)" : ""}\n` +
+                `🔔 درخواست برداشت جدید SLR\n` +
                 `👤 کاربر: ${state.userName || "User"} ${usernameText}\n` +
                 `🆔 آیدی عددی: ${state.telegramId}\n` +
                 `💼 آدرس ولت متصل: ${exactWallet}\n` +
@@ -4223,7 +4802,7 @@
 
             if (!ADMIN_WITHDRAW_WEBHOOK_URL) return;
             const payload = {
-                testMode: TEST_MODE,
+                testMode: false,
                 token: "SLR",
                 contractAddress: slrTokenAddress,
                 telegramId: String(state.telegramId || ""),
@@ -4249,49 +4828,45 @@
         }
 
         function submitSlrWithdraw() {
-            const connectedAddress = formatTonAddressToUQ(getExactConnectedWalletAddress()) || "TEST_WALLET";
+            const connectedAddress = formatTonAddressToUQ(getExactConnectedWalletAddress());
 
-            if (!TEST_MODE) {
-                if (!tonConnectUI.connected) {
-                    showTransientMessage(state.lang === "fa" ? "⚠️ ابتدا کیف‌پول Tonkeeper خود را وصل کنید." : "⚠️ Please connect your Tonkeeper wallet first.");
-                    return;
-                }
-                if (!state.isVerifiedWallet) {
-                    showTransientMessage(
-                        state.lang === "fa"
-                            ? "🔒 برداشت قفل است! ابتدا تایید ولت (0.05 TON) را انجام دهید."
-                            : "🔒 Withdrawal is locked! Complete wallet verification (0.05 TON) first."
-                    );
-                    return;
-                }
-                if (state.walletHold < MIN_HOLD_SLR) {
-                    showTransientMessage(
-                        state.lang === "fa"
-                            ? `🔒 برداشت قفل است! باید حداقل ${MIN_HOLD_SLR.toLocaleString()} SLR در ولت متصل هولد کنید.`
-                            : `🔒 Withdrawal is locked! Hold at least ${MIN_HOLD_SLR.toLocaleString()} SLR in your connected wallet.`
-                    );
-                    return;
-                }
-                if (state.balance < MIN_WITHDRAW_SLR) {
-                    showTransientMessage(
-                        state.lang === "fa"
-                            ? `🔒 برداشت قفل است! حداقل موجودی برداشت ${MIN_WITHDRAW_SLR.toLocaleString()} SLR است.`
-                            : `🔒 Withdrawal is locked! Minimum balance required is ${MIN_WITHDRAW_SLR.toLocaleString()} SLR.`
-                    );
-                    return;
-                }
+            if (!tonConnectUI.connected || !connectedAddress) {
+                showTransientMessage(state.lang === "fa" ? "🔒 برداشت قفل است! ابتدا کیف‌پول Tonkeeper خود را وصل کنید." : "🔒 Withdrawal locked! Connect your Tonkeeper wallet first.");
+                return;
+            }
+            if (!state.isVerifiedWallet) {
+                showTransientMessage(
+                    state.lang === "fa"
+                        ? "🔒 برداشت قفل است! ابتدا تایید ولت (0.1 TON) را انجام دهید."
+                        : "🔒 Withdrawal locked! Complete wallet verification (0.1 TON) first."
+                );
+                return;
+            }
+            if (state.walletHold < MIN_HOLD_SLR) {
+                showTransientMessage(
+                    state.lang === "fa"
+                        ? `🔒 برداشت قفل است! باید حداقل ${MIN_HOLD_SLR.toLocaleString()} SLR در ولت متصل هولد کنید.`
+                        : `🔒 Withdrawal locked! Hold at least ${MIN_HOLD_SLR.toLocaleString()} SLR in your connected wallet.`
+                );
+                return;
+            }
+            if (state.balance < MIN_WITHDRAW_SLR) {
+                showTransientMessage(
+                    state.lang === "fa"
+                        ? `🔒 برداشت قفل است! حداقل موجودی برداشت ${MIN_WITHDRAW_SLR.toLocaleString()} SLR است.`
+                        : `🔒 Withdrawal locked! Minimum balance required is ${MIN_WITHDRAW_SLR.toLocaleString()} SLR.`
+                );
+                return;
             }
 
-            if (TEST_MODE && state.balance < MIN_WITHDRAW_SLR) state.balance = 500;
-
             const rawAmt = parseFloat(document.getElementById("withdraw-slr-amount").value);
-            const amount = Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : (TEST_MODE ? MIN_WITHDRAW_SLR : 0);
+            const amount = Number.isFinite(rawAmt) ? rawAmt : 0;
 
             if (amount < MIN_WITHDRAW_SLR) {
                 showTransientMessage(
                     state.lang === "fa"
-                        ? `❌ حداقل مقدار برداشت تستی ${MIN_WITHDRAW_SLR.toLocaleString()} SLR است.`
-                        : `❌ Minimum test withdrawal amount is ${MIN_WITHDRAW_SLR.toLocaleString()} SLR.`
+                        ? `❌ حداقل مقدار برداشت ${MIN_WITHDRAW_SLR.toLocaleString()} SLR است.`
+                        : `❌ Minimum withdrawal amount is ${MIN_WITHDRAW_SLR.toLocaleString()} SLR.`
                 );
                 return;
             }
@@ -4319,8 +4894,8 @@
             closeModal("wallet-modal");
             showTransientMessage(
                 state.lang === "fa"
-                    ? `✅ درخواست برداشت تستی ${amount.toLocaleString()} SLR ارسال شد؛ پی‌وی ربات را چک کن!`
-                    : `✅ Test withdrawal of ${amount.toLocaleString()} SLR sent; check your bot PV!`
+                    ? `✅ درخواست برداشت ${amount.toLocaleString()} SLR با موفقیت ثبت شد.`
+                    : `✅ Withdrawal request for ${amount.toLocaleString()} SLR submitted.`
             );
         }
 
@@ -4349,14 +4924,14 @@
             document.getElementById("info-modal-title").innerText = state.lang === "fa" ? "شرایط و قوانین SLR" : "SLR Rules";
             document.getElementById("info-modal-body").innerHTML = state.lang === "fa" ? `
                 • آدرس قرارداد توکن: <b style="font-family:monospace; font-size:10px; color:#fef08a;">${slrTokenAddress}</b><br>
-                • وضعیت فعلی: <b>حالت تستی (TEST_MODE = true)</b><br>
-                • تایید ولت 0.05 TON و هولد 5,000 SLR: <b>موقتاً غیرفعال برای تست</b><br>
-                • حداقل برداشت تستی: <b>50 SLR</b> • ارسال پیام به پی‌وی ربات فعال است
+                • تایید ولت: <b>0.1 TON</b> (شرط فعال‌سازی استخراج و برداشت)<br>
+                • هولد در ولت متصل: حداقل <b>5,000 SLR</b><br>
+                • حداقل موجودی قابل برداشت: <b>20,000 SLR</b> • واریز: <b>1 الی 24 ساعت</b>
             ` : `
                 • Token contract: <b style="font-family:monospace; font-size:10px; color:#fef08a;">${slrTokenAddress}</b><br>
-                • Current status: <b>TEST MODE ACTIVE</b><br>
-                • 0.05 TON verification & 5,000 SLR hold: <b>Bypassed for testing</b><br>
-                • Test minimum withdrawal: <b>50 SLR</b> • Bot PV webhook active
+                • Wallet verification: <b>0.1 TON</b> required for mining & withdrawal<br>
+                • Connected wallet hold: at least <b>5,000 SLR</b><br>
+                • Minimum withdrawal balance: <b>20,000 SLR</b> • Payout: <b>1 to 24 hours</b>
             `;
             document.getElementById("info-modal").style.display = "flex";
         }
@@ -4369,9 +4944,9 @@
             const connected = !!tonConnectUI.connected;
             const connectedAddress = formatTonAddressToUQ(getExactConnectedWalletAddress());
             const mainBal = getMainDisplayBalance();
-            const verified = TEST_MODE ? true : !!state.isVerifiedWallet;
+            const verified = !!state.isVerifiedWallet;
             const unlocked = isWithdrawUnlocked();
-            const activeCount = crewUnits.filter(u => isUnitActive(u)).length;
+            const activeCount = verified ? crewUnits.filter(u => isUnitActive(u)).length : 0;
 
             document.getElementById("top-username").innerText = state.userName;
             document.getElementById("top-lvl-label").innerText = "Lv " + lvl;
@@ -4388,7 +4963,7 @@
             document.getElementById("card-inapp-slr").innerText = Math.floor(state.balance).toLocaleString() + " SLR";
             document.getElementById("card-buy-btn").innerText = t("cardBuyBtn");
 
-            document.getElementById("mining-status-label").innerText = t("miningStatus");
+            document.getElementById("mining-status-label").innerText = verified ? t("miningStatus") : t("miningPausedUnverified");
             document.getElementById("claimable-slr").innerText = state.unclaimed.toFixed(4);
             document.getElementById("claim-daily-rate").innerText = "+" + daily.toLocaleString() + " " + t("perDay");
             document.getElementById("storage-label").innerText = t("storageLabel");
@@ -4418,7 +4993,7 @@
                     : lockBadgeHtml;
 
                 const reqText = u.holdReq <= 0
-                    ? (state.lang === "fa" ? "با تایید ولت" : "Wallet Verify")
+                    ? (state.lang === "fa" ? "تایید ولت 0.1 TON" : "0.1 TON Verify")
                     : `${t("holdReqPrefix")} ${u.holdReq.toLocaleString()}`;
 
                 let btnClass = "crew-buy-btn";
@@ -4515,7 +5090,7 @@
             document.getElementById("onchain-hold-heading").innerText = t("onchainHeading");
             document.getElementById("onchain-hold-sub").innerText = t("onchainSub");
             document.getElementById("onchain-hold-tiers").innerHTML = holdTiers.map(tier => {
-                const eligible = state.walletHold >= tier.target || TEST_MODE;
+                const eligible = state.walletHold >= tier.target;
                 const claimed = state.claimedHoldTiers.includes(tier.target);
                 const pct = Math.min(100, (state.walletHold / tier.target) * 100);
                 return `
@@ -4538,8 +5113,8 @@
             document.getElementById("earn-bottom-desc").innerHTML = t("earnBottomDesc");
             document.getElementById("lbl-main-bal-short").innerText = t("mainBalShort");
             document.getElementById("lbl-wallet-hold-short").innerText = t("walletHoldShort");
-            document.getElementById("bottom-box-balance").innerText = Math.floor(state.balance).toLocaleString();
-            document.getElementById("bottom-box-hold").innerText = Math.floor(state.walletHold).toLocaleString();
+            document.getElementById("bottom-box-balance").innerText = `${Math.floor(state.balance).toLocaleString()} / ${MIN_WITHDRAW_SLR.toLocaleString()}`;
+            document.getElementById("bottom-box-hold").innerText = `${Math.floor(state.walletHold).toLocaleString()} / ${MIN_HOLD_SLR.toLocaleString()}`;
             document.getElementById("earn-buy-btn").innerText = t("buySlrShort");
             document.getElementById("earn-wallet-btn").innerText = t("walletShort");
 
@@ -4574,6 +5149,7 @@
             document.getElementById("menu-wallet").innerText = t("menuWallet");
             document.getElementById("menu-history").innerText = t("menuHistory");
             document.getElementById("menu-rules").innerText = t("menuRules");
+            document.getElementById("menu-privacy").innerText = t("menuPrivacy");
 
             document.getElementById("dock-upgrade").innerText = t("dockUpgrade");
             document.getElementById("dock-spin").innerText = t("dockSpin");
@@ -4586,7 +5162,7 @@
             document.getElementById("close-wallet-btn").innerText = t("closeBtn");
             document.getElementById("close-info-btn").innerText = t("closeBtn");
             document.getElementById("wallet-modal-sub").innerText = t("walletModalSub");
-            document.getElementById("verify-wallet-btn").innerText = verified ? t("verified005Ton") : t("verify005Ton");
+            document.getElementById("verify-wallet-btn").innerText = verified ? t("verified01Ton") : t("verify01Ton");
             document.getElementById("wallet-sync-title").innerText = t("walletSyncTitle");
             document.getElementById("wallet-sync-desc").innerText = t("walletSyncDesc");
             document.getElementById("check-onchain-btn").innerText = isCheckingOnchain ? t("checkingOnchainBtn") : t("checkOnchainBtn");
@@ -4617,60 +5193,48 @@
                 addrBox.innerText = t("notConnectedAddr");
             }
 
+            const submitBtn = document.getElementById("submit-withdraw-btn");
+
             if (unlocked) {
                 alertBox.className = "alert-hold-box ok";
                 alertBox.innerHTML = state.lang === "fa"
-                    ? `🧪 <b>حالت تست فعال است:</b> تایید ولت، هولد 5,000 و حداقل 20,000 موقتاً برداشته شده‌اند. حداقل برداشت تستی: <b>${MIN_WITHDRAW_SLR} SLR</b>.`
-                    : `🧪 <b>TEST MODE ACTIVE:</b> Verification & hold bypassed. Test min withdrawal: <b>${MIN_WITHDRAW_SLR} SLR</b>.`;
+                    ? `✅ هر ۳ شرط کامل شد! برداشت باز است (ولت تاییدشده 0.1 TON • هولد ${Math.floor(state.walletHold).toLocaleString()} SLR • موجودی ${Math.floor(mainBal).toLocaleString()} SLR).`
+                    : `✅ All 3 requirements met! Withdrawal unlocked (0.1 TON verified • ${Math.floor(state.walletHold).toLocaleString()} SLR hold • ${Math.floor(mainBal).toLocaleString()} SLR balance).`;
                 amtInput.disabled = false;
                 amtInput.placeholder = t("withdrawAmtUnlockedPlaceholder");
+                if (submitBtn) submitBtn.disabled = false;
             } else {
                 alertBox.className = "alert-hold-box";
-                const missing = [];
-                if (!TEST_MODE && !connected) missing.push(state.lang === "fa" ? "اتصال Tonkeeper" : "Connect Tonkeeper");
-                if (!TEST_MODE && !verified) missing.push(state.lang === "fa" ? "تایید ولت (0.05 TON)" : "Verify wallet (0.05 TON)");
-                if (!TEST_MODE && state.walletHold < MIN_HOLD_SLR) {
-                    missing.push(
-                        state.lang === "fa"
-                            ? `هولد حداقل 5,000 SLR در ولت (فعلی: ${Math.floor(state.walletHold).toLocaleString()})`
-                            : `Hold ≥ 5,000 SLR in wallet (Current: ${Math.floor(state.walletHold).toLocaleString()})`
-                    );
-                }
-                if (state.balance < MIN_WITHDRAW_SLR) {
-                    missing.push(
-                        state.lang === "fa"
-                            ? `موجودی حداقل ${MIN_WITHDRAW_SLR} SLR (فعلی: ${Math.floor(state.balance).toLocaleString()})`
-                            : `Balance ≥ ${MIN_WITHDRAW_SLR} SLR (Current: ${Math.floor(state.balance).toLocaleString()})`
-                    );
-                }
+                const c1 = verified ? "✓" : "✕";
+                const c2 = state.walletHold >= MIN_HOLD_SLR ? "✓" : "✕";
+                const c3 = state.balance >= MIN_WITHDRAW_SLR ? "✓" : "✕";
                 alertBox.innerHTML = state.lang === "fa"
-                    ? `🔒 برداشت قفل است! موارد باقی‌مانده: <b>${missing.join(" • ")}</b>`
-                    : `🔒 Withdrawal locked! Remaining requirements: <b>${missing.join(" • ")}</b>`;
+                    ? `🔒 برداشت قفل است! هر ۳ شرط باید کامل شوند:<br>` +
+                      `• [${c1}] تایید ولت (0.1 TON)<br>` +
+                      `• [${c2}] هولد در ولت: ${Math.floor(state.walletHold).toLocaleString()} / 5,000 SLR<br>` +
+                      `• [${c3}] موجودی برداشت: ${Math.floor(mainBal).toLocaleString()} / 20,000 SLR`
+                    : `🔒 Withdrawal locked! Complete all 3 requirements:<br>` +
+                      `• [${c1}] Wallet verification (0.1 TON)<br>` +
+                      `• [${c2}] Wallet hold: ${Math.floor(state.walletHold).toLocaleString()} / 5,000 SLR<br>` +
+                      `• [${c3}] Balance: ${Math.floor(mainBal).toLocaleString()} / 20,000 SLR`;
                 amtInput.disabled = true;
-                amtInput.placeholder = t("withdrawAmtPlaceholder");
                 amtInput.value = "";
+                amtInput.placeholder = t("withdrawAmtPlaceholder");
+                if (submitBtn) submitBtn.disabled = true;
             }
         }
 
         setInterval(() => {
-            if (isSpinTabCurrentlyActive()) {
-                renderSpinView();
+            if (state.isVerifiedWallet) {
+                state.unclaimed = Math.min(STORAGE_CAP_SLR, state.unclaimed + getDailyRate() / 86400);
             }
-            const earnView = document.getElementById("view-earn");
-            if (earnView && earnView.classList.contains("active")) {
-                renderDailyRewardCard();
-            }
-            if (!state.isVerifiedWallet && !TEST_MODE) return;
-            const now = Date.now();
-            const sec = Math.max(0, (now - state.lastTick) / 1000);
-            state.unclaimed = Math.min(STORAGE_CAP_SLR, state.unclaimed + sec * (getDailyRate() / 86400));
-            state.lastTick = now;
-
-            const statusEl = document.getElementById("mining-status-label");
-            if (statusEl) statusEl.innerText = t("miningStatus");
             document.getElementById("claimable-slr").innerText = state.unclaimed.toFixed(4);
             document.getElementById("storage-text").innerText = `${Math.floor(state.unclaimed).toLocaleString()} / ${STORAGE_CAP_SLR.toLocaleString()} SLR`;
             document.getElementById("storage-bar").style.width = Math.min(100, (state.unclaimed / STORAGE_CAP_SLR) * 100) + "%";
+            if (isSpinTabCurrentlyActive()) renderSpinView();
+            const earnView = document.getElementById("view-earn");
+            if (earnView && earnView.classList.contains("active")) renderDailyRewardCard();
+            saveState();
         }, 1000);
     </script>
 </body>
