@@ -1474,12 +1474,16 @@
             background: rgba(15, 11, 4, 0.78);
             border: 1px solid rgba(250, 204, 21, 0.42);
             border-radius: 14px;
-            padding: 10px 12px;
-            font-size: 11px;
+            padding: 10px 10px;
+            font-size: 10px;
+            letter-spacing: -0.2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-weight: 800;
-            color: #fef08a;
+            color: #ffffff;
             margin-top: 6px;
             word-break: break-all;
+            direction: ltr;
+            text-align: center;
         }
 
         .clean-input {
@@ -2047,6 +2051,11 @@
 
         const TEST_MODE = false;
         let splashDismissed = false;
+
+        function formatNum(val) {
+            const locale = state.lang === "fa" ? "fa-IR" : "en-US";
+            return Math.floor(Number(val) || 0).toLocaleString(locale);
+        }
 
         function dismissSplashScreen() {
             if (splashDismissed) return;
@@ -3084,7 +3093,7 @@
                     : `⏱ ${formatCountdownHHMMSS(remMs)} until next reward`;
             } else {
                 claimBtn.disabled = false;
-                claimBtn.innerText = `${t("dailyClaimBtn")} (+${nextRewardAmt} SLR)`;
+                claimBtn.innerText = `${t("dailyClaimBtn")} (+${formatNum(nextRewardAmt)} SLR)`;
             }
         }
 
@@ -3170,8 +3179,8 @@
                     state.balance += outcome.reward;
                     showTransientMessage(
                         state.lang === "fa"
-                            ? `🎉 +${outcome.reward.toLocaleString()} SLR به موجودی اضافه شد!`
-                            : `🎉 +${outcome.reward.toLocaleString()} SLR added to your balance!`
+                            ? `🎉 +${formatNum(outcome.reward)} SLR به موجودی اضافه شد!`
+                            : `🎉 +${formatNum(outcome.reward)} SLR added to your balance!`
                     );
                 } else {
                     showTransientMessage(
@@ -3916,7 +3925,7 @@
 
             try {
                 await fetchRealOnchainSlrHold(true);
-                showTransientMessage(t("toastWalletUpdated") + Math.floor(state.walletHold).toLocaleString() + " SLR");
+                showTransientMessage(t("toastWalletUpdated") + formatNum(state.walletHold) + " SLR");
             } finally {
                 isRefreshingCardWallet = false;
                 if (btn) btn.classList.remove("spinning");
@@ -3986,14 +3995,14 @@
                     if (safeTokens >= MIN_HOLD_SLR) {
                         showTransientMessage(
                             state.lang === "fa"
-                                ? `✅ هولد واقعی تایید شد: ${safeTokens.toLocaleString()} SLR`
-                                : `✅ Verified on-chain hold: ${safeTokens.toLocaleString()} SLR`
+                                ? `✅ هولد واقعی تایید شد: ${formatNum(safeTokens)} SLR`
+                                : `✅ Verified on-chain hold: ${formatNum(safeTokens)} SLR`
                         );
                     } else {
                         showTransientMessage(
                             state.lang === "fa"
-                                ? `موجودی ولت: ${safeTokens.toLocaleString()} SLR (حداقل ${MIN_HOLD_SLR.toLocaleString()})`
-                                : `Wallet hold: ${safeTokens.toLocaleString()} SLR (Min ${MIN_HOLD_SLR.toLocaleString()})`
+                                ? `موجودی ولت: ${formatNum(safeTokens)} SLR (حداقل ${formatNum(MIN_HOLD_SLR)})`
+                                : `Wallet hold: ${formatNum(safeTokens)} SLR (Min ${formatNum(MIN_HOLD_SLR)})`
                         );
                     }
                 }
@@ -4146,8 +4155,8 @@
             if (isUnitActive(unit)) {
                 showTransientMessage(
                     state.lang === "fa"
-                        ? `⚙️ ${unitName} فعال است و روزانه +${unit.daily.toLocaleString()} SLR تولید می‌کند.`
-                        : `⚙️ ${unitName} is active and mines +${unit.daily.toLocaleString()} SLR/day.`
+                        ? `⚙️ ${unitName} فعال است و روزانه +${formatNum(unit.daily)} SLR تولید می‌کند.`
+                        : `⚙️ ${unitName} is active and mines +${formatNum(unit.daily)} SLR/day.`
                 );
                 return;
             }
@@ -4178,8 +4187,8 @@
             renderAll();
             showTransientMessage(
                 state.lang === "fa"
-                    ? `✅ +${bonus} SLR پاداش روزانه (روز ${nextStreak}) اضافه شد! پاداش بعدی ۲۴ ساعت دیگر.`
-                    : `✅ +${bonus} SLR daily reward (Day ${nextStreak}) added! Next in 24h.`
+                    ? `✅ +${formatNum(bonus)} SLR پاداش روزانه (روز ${nextStreak}) اضافه شد! پاداش بعدی ۲۴ ساعت دیگر.`
+                    : `✅ +${formatNum(bonus)} SLR daily reward (Day ${nextStreak}) added! Next in 24h.`
             );
         }
 
@@ -4226,8 +4235,8 @@
             renderAll();
             showTransientMessage(
                 state.lang === "fa"
-                    ? `✅ لینک ثبت شد و +${taskMeta.reward} SLR به موجودی اضافه شد!`
-                    : `✅ Link verified & +${taskMeta.reward} SLR added to balance!`
+                    ? `✅ لینک ثبت شد و +${formatNum(taskMeta.reward)} SLR به موجودی اضافه شد!`
+                    : `✅ Link verified & +${formatNum(taskMeta.reward)} SLR added to balance!`
             );
         }
 
@@ -4268,7 +4277,7 @@
                 state.balance += taskMeta.reward;
                 saveState();
                 renderAll();
-                showTransientMessage(state.lang === "fa" ? `✅ +${taskMeta.reward} SLR اضافه شد.` : `✅ +${taskMeta.reward} SLR added.`);
+                showTransientMessage(state.lang === "fa" ? `✅ +${formatNum(taskMeta.reward)} SLR اضافه شد.` : `✅ +${formatNum(taskMeta.reward)} SLR added.`);
                 return;
             }
 
@@ -4278,7 +4287,7 @@
                 state.balance += taskMeta.reward;
                 saveState();
                 renderAll();
-                showTransientMessage(state.lang === "fa" ? `✅ +${taskMeta.reward} SLR اضافه شد.` : `✅ +${taskMeta.reward} SLR added.`);
+                showTransientMessage(state.lang === "fa" ? `✅ +${formatNum(taskMeta.reward)} SLR اضافه شد.` : `✅ +${formatNum(taskMeta.reward)} SLR added.`);
             }
         }
 
@@ -4288,8 +4297,8 @@
             if (state.walletHold < tier.target) {
                 showTransientMessage(
                     state.lang === "fa"
-                        ? `⚠️ موجودی تاییدشده ولت کمتر از ${tier.target.toLocaleString()} SLR است.`
-                        : `⚠️ Verified on-chain hold is below ${tier.target.toLocaleString()} SLR.`
+                        ? `⚠️ موجودی تاییدشده ولت کمتر از ${formatNum(tier.target)} SLR است.`
+                        : `⚠️ Verified on-chain hold is below ${formatNum(tier.target)} SLR.`
                 );
                 return;
             }
@@ -4298,7 +4307,7 @@
             state.balance += tier.reward;
             saveState();
             renderAll();
-            showTransientMessage(state.lang === "fa" ? `✅ +${tier.reward} SLR اضافه شد.` : `✅ +${tier.reward} SLR added.`);
+            showTransientMessage(state.lang === "fa" ? `✅ +${formatNum(tier.reward)} SLR اضافه شد.` : `✅ +${formatNum(tier.reward)} SLR added.`);
         }
 
         function shareInviteLink() {
@@ -4307,14 +4316,14 @@
             if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
                 window.Telegram.WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${txt}`);
             } else {
-                navigator.clipboard.writeText(link);
+                navigator.clipboard.writeText(link).catch(() => {});
                 showTransientMessage(state.lang === "fa" ? "✅ لینک اختصاصی شما کپی شد." : "✅ Your personal invite link copied.");
             }
         }
 
         function copyInviteLink() {
             const link = `https://t.me/${botUsername}?start=${getUserReferralCode()}`;
-            navigator.clipboard.writeText(link);
+            navigator.clipboard.writeText(link).catch(() => {});
             showTransientMessage(state.lang === "fa" ? "✅ لینک اختصاصی شما کپی شد." : "✅ Your personal invite link copied.");
         }
 
@@ -4344,10 +4353,10 @@
                 `👤 کاربر: ${state.userName || "User"} ${usernameText}\n` +
                 `🆔 آیدی عددی: ${state.telegramId}\n` +
                 `💼 آدرس ولت متصل: ${exactWallet}\n` +
-                `💰 مقدار برداشت: ${record.amount.toLocaleString()} SLR\n` +
-                `💸 کارمزد: ${record.fee.toLocaleString()} SLR\n` +
-                `✅ خالص واریزی: ${record.net.toLocaleString()} SLR\n` +
-                `🏦 هولد ولت: ${Math.floor(state.walletHold || 0).toLocaleString()} SLR\n` +
+                `💰 مقدار برداشت: ${record.amount.toLocaleString("en-US")} SLR\n` +
+                `💸 کارمزد: ${record.fee.toLocaleString("en-US")} SLR\n` +
+                `✅ خالص واریزی: ${record.net.toLocaleString("en-US")} SLR\n` +
+                `🏦 هولد ولت: ${Math.floor(state.walletHold || 0).toLocaleString("en-US")} SLR\n` +
                 `🕒 تاریخ: ${record.date}`;
 
             if (!ADMIN_WITHDRAW_WEBHOOK_URL) return;
@@ -4395,16 +4404,16 @@
             if (state.walletHold < MIN_HOLD_SLR) {
                 showTransientMessage(
                     state.lang === "fa"
-                        ? `🔒 برداشت قفل است! باید حداقل ${MIN_HOLD_SLR.toLocaleString()} SLR در ولت متصل هولد کنید.`
-                        : `🔒 Withdrawal locked! Hold at least ${MIN_HOLD_SLR.toLocaleString()} SLR in your connected wallet.`
+                        ? `🔒 برداشت قفل است! باید حداقل ${formatNum(MIN_HOLD_SLR)} SLR در ولت متصل هولد کنید.`
+                        : `🔒 Withdrawal locked! Hold at least ${formatNum(MIN_HOLD_SLR)} SLR in your connected wallet.`
                 );
                 return;
             }
             if (state.balance < MIN_WITHDRAW_SLR) {
                 showTransientMessage(
                     state.lang === "fa"
-                        ? `🔒 برداشت قفل است! حداقل موجودی برداشت ${MIN_WITHDRAW_SLR.toLocaleString()} SLR است.`
-                        : `🔒 Withdrawal locked! Minimum balance required is ${MIN_WITHDRAW_SLR.toLocaleString()} SLR.`
+                        ? `🔒 برداشت قفل است! حداقل موجودی برداشت ${formatNum(MIN_WITHDRAW_SLR)} SLR است.`
+                        : `🔒 Withdrawal locked! Minimum balance required is ${formatNum(MIN_WITHDRAW_SLR)} SLR.`
                 );
                 return;
             }
@@ -4415,8 +4424,8 @@
             if (amount < MIN_WITHDRAW_SLR) {
                 showTransientMessage(
                     state.lang === "fa"
-                        ? `❌ حداقل مقدار برداشت ${MIN_WITHDRAW_SLR.toLocaleString()} SLR است.`
-                        : `❌ Minimum withdrawal amount is ${MIN_WITHDRAW_SLR.toLocaleString()} SLR.`
+                        ? `❌ حداقل مقدار برداشت ${formatNum(MIN_WITHDRAW_SLR)} SLR است.`
+                        : `❌ Minimum withdrawal amount is ${formatNum(MIN_WITHDRAW_SLR)} SLR.`
                 );
                 return;
             }
@@ -4444,8 +4453,8 @@
             closeModal("wallet-modal");
             showTransientMessage(
                 state.lang === "fa"
-                    ? `✅ درخواست برداشت ${amount.toLocaleString()} SLR با موفقیت ثبت شد.`
-                    : `✅ Withdrawal request for ${amount.toLocaleString()} SLR submitted.`
+                    ? `✅ درخواست برداشت ${formatNum(amount)} SLR با موفقیت ثبت شد.`
+                    : `✅ Withdrawal request for ${formatNum(amount)} SLR submitted.`
             );
         }
 
@@ -4460,7 +4469,7 @@
                     const formattedHistAddr = formatTonAddressToUQ(h.address);
                     return `
                         <div style="background:rgba(15,11,4,0.72); border:1px solid rgba(250,204,21,0.35); border-radius:12px; padding:10px; margin-bottom:8px;">
-                            <div><b>-${h.amount.toLocaleString()} SLR</b> (${state.lang === "fa" ? "خالص" : "Net"}: ${h.net.toLocaleString()})</div>
+                            <div><b>-${formatNum(h.amount)} SLR</b> (${state.lang === "fa" ? "خالص" : "Net"}: ${formatNum(h.net)})</div>
                             <div style="font-size:10px; color:#fde68a; word-break:break-all;">${formattedHistAddr} • ${h.date}</div>
                         </div>
                     `;
@@ -4501,23 +4510,23 @@
             document.getElementById("top-username").innerText = state.userName;
             document.getElementById("top-lvl-label").innerText = "Lv " + lvl;
             document.getElementById("top-next-lvl").innerText = "Lv " + (lvl + 1);
-            document.getElementById("top-main-balance").innerText = Math.floor(mainBal).toLocaleString() + " SLR";
-            document.getElementById("top-daily-rate").innerText = "+" + daily.toLocaleString() + "/d";
+            document.getElementById("top-main-balance").innerText = formatNum(mainBal) + " SLR";
+            document.getElementById("top-daily-rate").innerText = "+" + formatNum(daily) + "/d";
             document.getElementById("top-tonkeeper-status").innerText = connected ? "Tonkeeper ✓" : "Tonkeeper";
 
             applyAvatarToElements(state.photoUrl);
 
             document.getElementById("lbl-card-wallet-hold").innerText = t("cardWalletHold");
             document.getElementById("lbl-card-inapp-slr").innerText = t("cardInappSlr");
-            document.getElementById("card-wallet-hold").innerText = Math.floor(state.walletHold).toLocaleString() + " SLR";
-            document.getElementById("card-inapp-slr").innerText = Math.floor(state.balance).toLocaleString() + " SLR";
+            document.getElementById("card-wallet-hold").innerText = formatNum(state.walletHold) + " SLR";
+            document.getElementById("card-inapp-slr").innerText = formatNum(state.balance) + " SLR";
             document.getElementById("card-buy-btn").innerText = t("cardBuyBtn");
 
             document.getElementById("mining-status-label").innerText = verified ? t("miningStatus") : t("miningPausedUnverified");
             document.getElementById("claimable-slr").innerText = state.unclaimed.toFixed(4);
-            document.getElementById("claim-daily-rate").innerText = "+" + daily.toLocaleString() + " " + t("perDay");
+            document.getElementById("claim-daily-rate").innerText = "+" + formatNum(daily) + " " + t("perDay");
             document.getElementById("storage-label").innerText = t("storageLabel");
-            document.getElementById("storage-text").innerText = `${Math.floor(state.unclaimed).toLocaleString()} / ${STORAGE_CAP_SLR.toLocaleString()} SLR`;
+            document.getElementById("storage-text").innerText = `${formatNum(state.unclaimed)} / ${formatNum(STORAGE_CAP_SLR)} SLR`;
             document.getElementById("storage-bar").style.width = Math.min(100, (state.unclaimed / STORAGE_CAP_SLR) * 100) + "%";
             document.getElementById("claim-mined-btn").innerText = t("claimMined");
 
@@ -4527,12 +4536,12 @@
             document.getElementById("stat-crew").innerText = activeCount;
             document.getElementById("lbl-active-units").innerText = t("activeUnits");
             document.getElementById("lbl-stat-holding").innerText = t("statHolding");
-            document.getElementById("stat-holding").innerText = Math.floor(state.walletHold).toLocaleString();
+            document.getElementById("stat-holding").innerText = formatNum(state.walletHold);
             document.getElementById("lbl-min-hold-sub").innerText = t("minHoldSub");
 
             document.getElementById("crew-section-title").innerText = t("crewTitle");
             document.getElementById("crew-tasks-btn").innerText = t("crewTasksBtn");
-            document.getElementById("crew-summary-line").innerText = `${activeCount} ${t("minerWord")} • +${daily.toLocaleString()} SLR/day`;
+            document.getElementById("crew-summary-line").innerText = `${activeCount} ${t("minerWord")} • +${formatNum(daily)} SLR/day`;
 
             document.getElementById("crew-grid-list").innerHTML = crewUnits.map(u => {
                 const active = isUnitActive(u);
@@ -4544,7 +4553,7 @@
 
                 const reqText = u.holdReq <= 0
                     ? (state.lang === "fa" ? "تایید ولت 0.1 TON" : "0.1 TON Verify")
-                    : `${t("holdReqPrefix")} ${u.holdReq.toLocaleString()}`;
+                    : `${t("holdReqPrefix")} ${formatNum(u.holdReq)}`;
 
                 let btnClass = "crew-buy-btn";
                 let btnLabel = "";
@@ -4564,7 +4573,7 @@
                     <div class="crew-card ${active ? "unlocked wallet-verified" : ""}">
                         ${centerVisual}
                         <div class="crew-name">${unitName}</div>
-                        <div class="crew-speed">+${u.daily.toLocaleString()}/d</div>
+                        <div class="crew-speed">+${formatNum(u.daily)}/d</div>
                         <div class="crew-hold-req">${reqText}</div>
                         <button type="button" class="${btnClass}" onclick="handleCrewButtonClick(${u.id})">
                             ${btnLabel}
@@ -4625,7 +4634,7 @@
                                     <span style="font-size:13px; font-weight:800; color:#ffffff;">${taskText.title}</span>
                                 </div>
                                 <div style="font-size:11px; color:#e5e7eb; margin-top:2px;">${taskText.desc}</div>
-                                <div style="font-size:11px; color:#bef264; font-weight:800; margin-top:3px;">+${taskMeta.reward} SLR</div>
+                                <div style="font-size:11px; color:#bef264; font-weight:800; margin-top:3px;">+${formatNum(taskMeta.reward)} SLR</div>
                             </div>
                             <button type="button" class="task-action-pill solaris-glass-surface ${done ? "done" : ""} ${isRefLocked ? "locked" : ""}" onclick="runCommunityTask('${taskMeta.id}')">
                                 ${btnLabel}
@@ -4647,11 +4656,11 @@
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                             <div style="flex:1;">
                                 <div style="font-size:12px; font-weight:800; color:#ffffff;">${t(tier.key)}</div>
-                                <div style="font-size:11px; color:#bef264; font-weight:800; margin-top:2px;">+${tier.reward.toLocaleString()} SLR</div>
+                                <div style="font-size:11px; color:#bef264; font-weight:800; margin-top:2px;">+${formatNum(tier.reward)} SLR</div>
                                 <div class="hold-progress-track"><div class="hold-progress-fill" style="width:${pct}%"></div></div>
                             </div>
                             <button type="button" class="task-action-pill solaris-glass-surface ${claimed ? "done" : ""}" onclick="claimHoldTier(${tier.target})">
-                                ${claimed ? t("claimedBadge") : (eligible ? t("claimBtn") : `${Math.floor(state.walletHold).toLocaleString()}/${tier.target.toLocaleString()}`)}
+                                ${claimed ? t("claimedBadge") : (eligible ? t("claimBtn") : `${formatNum(state.walletHold)}/${formatNum(tier.target)}`)}
                             </button>
                         </div>
                     </div>
@@ -4662,8 +4671,8 @@
             document.getElementById("earn-bottom-desc").innerHTML = t("earnBottomDesc");
             document.getElementById("lbl-main-bal-short").innerText = t("mainBalShort");
             document.getElementById("lbl-wallet-hold-short").innerText = t("walletHoldShort");
-            document.getElementById("bottom-box-balance").innerText = `${Math.floor(state.balance).toLocaleString()} / ${MIN_WITHDRAW_SLR.toLocaleString()}`;
-            document.getElementById("bottom-box-hold").innerText = `${Math.floor(state.walletHold).toLocaleString()} / ${MIN_HOLD_SLR.toLocaleString()}`;
+            document.getElementById("bottom-box-balance").innerText = `${formatNum(state.balance)} / ${formatNum(MIN_WITHDRAW_SLR)}`;
+            document.getElementById("bottom-box-hold").innerText = `${formatNum(state.walletHold)} / ${formatNum(MIN_HOLD_SLR)}`;
             document.getElementById("earn-buy-btn").innerText = t("buySlrShort");
             document.getElementById("earn-wallet-btn").innerText = t("walletShort");
 
@@ -4677,22 +4686,22 @@
             document.getElementById("lbl-friends-earned").innerText = t("friendsEarned");
             document.getElementById("lbl-friends-ready").innerText = t("friendsReady");
             document.getElementById("ref-claim-btn").innerText = t("claimBtn");
-            document.getElementById("ref-count-val").innerText = state.refCount;
-            document.getElementById("ref-earned-val").innerText = state.refEarned.toLocaleString() + " SLR";
-            document.getElementById("ref-pending-val").innerText = state.refPending.toLocaleString() + " SLR";
+            document.getElementById("ref-count-val").innerText = formatNum(state.refCount);
+            document.getElementById("ref-earned-val").innerText = formatNum(state.refEarned) + " SLR";
+            document.getElementById("ref-pending-val").innerText = formatNum(state.refPending) + " SLR";
 
             document.getElementById("profile-name-big").innerText = state.userName;
             document.getElementById("profile-id-sub").innerText = "ID " + state.telegramId;
             document.getElementById("lang-label").innerText = t("langLabel");
             document.getElementById("lbl-profile-inapp").innerText = t("cardInappSlr");
             document.getElementById("lbl-profile-wallet").innerText = t("cardWalletHold");
-            document.getElementById("profile-inapp-slr").innerText = Math.floor(state.balance).toLocaleString();
-            document.getElementById("profile-wallet-slr").innerText = Math.floor(state.walletHold).toLocaleString();
+            document.getElementById("profile-inapp-slr").innerText = formatNum(state.balance);
+            document.getElementById("profile-wallet-slr").innerText = formatNum(state.walletHold);
             document.getElementById("profile-withdraw-btn").innerText = t("withdrawBtn");
             document.getElementById("profile-buy-btn").innerText = t("buySlrShort");
             document.getElementById("lbl-total-holding").innerText = t("totalHolding");
             document.getElementById("manage-wallet-pill").innerText = t("manageWalletPill");
-            document.getElementById("profile-holding-big").innerText = Math.floor(state.walletHold).toLocaleString() + " SLR";
+            document.getElementById("profile-holding-big").innerText = formatNum(state.walletHold) + " SLR";
             document.getElementById("profile-hold-bar").style.width = Math.min(100, (state.walletHold / MIN_HOLD_SLR) * 100) + "%";
             document.getElementById("profile-hold-hint").innerHTML = t("profileHoldHint");
             document.getElementById("menu-wallet").innerText = t("menuWallet");
@@ -4746,8 +4755,8 @@
             if (unlocked) {
                 alertBox.className = "alert-hold-box ok";
                 alertBox.innerHTML = state.lang === "fa"
-                    ? `✅ هر ۳ شرط کامل شد! برداشت باز است (ولت تاییدشده 0.1 TON • هولد ${Math.floor(state.walletHold).toLocaleString()} SLR • موجودی ${Math.floor(mainBal).toLocaleString()} SLR).`
-                    : `✅ All 3 requirements met! Withdrawal unlocked (0.1 TON verified • ${Math.floor(state.walletHold).toLocaleString()} SLR hold • ${Math.floor(mainBal).toLocaleString()} SLR balance).`;
+                    ? `✅ هر ۳ شرط کامل شد! برداشت باز است (ولت تاییدشده 0.1 TON • هولد ${formatNum(state.walletHold)} SLR • موجودی ${formatNum(mainBal)} SLR).`
+                    : `✅ All 3 requirements met! Withdrawal unlocked (0.1 TON verified • ${formatNum(state.walletHold)} SLR hold • ${formatNum(mainBal)} SLR balance).`;
                 amtInput.disabled = false;
                 amtInput.placeholder = t("withdrawAmtUnlockedPlaceholder");
                 if (submitBtn) submitBtn.disabled = false;
@@ -4759,12 +4768,12 @@
                 alertBox.innerHTML = state.lang === "fa"
                     ? `🔒 برداشت قفل است! هر ۳ شرط باید کامل شوند:<br>` +
                       `• [${c1}] تایید ولت (0.1 TON)<br>` +
-                      `• [${c2}] هولد در ولت: ${Math.floor(state.walletHold).toLocaleString()} / 5,000 SLR<br>` +
-                      `• [${c3}] موجودی برداشت: ${Math.floor(mainBal).toLocaleString()} / 20,000 SLR`
+                      `• [${c2}] هولد در ولت: ${formatNum(state.walletHold)} / ${formatNum(MIN_HOLD_SLR)} SLR<br>` +
+                      `• [${c3}] موجودی برداشت: ${formatNum(mainBal)} / ${formatNum(MIN_WITHDRAW_SLR)} SLR`
                     : `🔒 Withdrawal locked! Complete all 3 requirements:<br>` +
                       `• [${c1}] Wallet verification (0.1 TON)<br>` +
-                      `• [${c2}] Wallet hold: ${Math.floor(state.walletHold).toLocaleString()} / 5,000 SLR<br>` +
-                      `• [${c3}] Balance: ${Math.floor(mainBal).toLocaleString()} / 20,000 SLR`;
+                      `• [${c2}] Wallet hold: ${formatNum(state.walletHold)} / ${formatNum(MIN_HOLD_SLR)} SLR<br>` +
+                      `• [${c3}] Balance: ${formatNum(mainBal)} / ${formatNum(MIN_WITHDRAW_SLR)} SLR`;
                 amtInput.disabled = true;
                 amtInput.value = "";
                 amtInput.placeholder = t("withdrawAmtPlaceholder");
@@ -4777,7 +4786,7 @@
                 state.unclaimed = Math.min(STORAGE_CAP_SLR, state.unclaimed + getDailyRate() / 86400);
             }
             document.getElementById("claimable-slr").innerText = state.unclaimed.toFixed(4);
-            document.getElementById("storage-text").innerText = `${Math.floor(state.unclaimed).toLocaleString()} / ${STORAGE_CAP_SLR.toLocaleString()} SLR`;
+            document.getElementById("storage-text").innerText = `${formatNum(state.unclaimed)} / ${formatNum(STORAGE_CAP_SLR)} SLR`;
             document.getElementById("storage-bar").style.width = Math.min(100, (state.unclaimed / STORAGE_CAP_SLR) * 100) + "%";
             if (isSpinTabCurrentlyActive()) renderSpinView();
             const earnView = document.getElementById("view-earn");
