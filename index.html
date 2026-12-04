@@ -160,17 +160,45 @@
         }
 
         .profile-glass-clear {
-            background-color: rgba(255, 251, 235, 0.12) !important;
-            background-image:
-                linear-gradient(180deg, rgba(255, 251, 235, 0.16) 0%, rgba(250, 204, 21, 0.08) 100%),
-                var(--wheel-bg-img) !important;
-            backdrop-filter: blur(8px) saturate(130%) !important;
-            -webkit-backdrop-filter: blur(8px) saturate(130%) !important;
-            border: 1.5px solid rgba(254, 249, 195, 0.65) !important;
+            position: relative;
+            background: linear-gradient(180deg, rgba(255, 251, 235, 0.11) 0%, rgba(250, 204, 21, 0.05) 100%) !important;
+            backdrop-filter: blur(7px) saturate(135%) !important;
+            -webkit-backdrop-filter: blur(7px) saturate(135%) !important;
+            border: 1.5px solid rgba(254, 249, 195, 0.55) !important;
             box-shadow:
-                0 8px 22px rgba(0, 0, 0, 0.28),
-                0 0 14px rgba(250, 204, 21, 0.28),
-                inset 0 1px 1px rgba(255, 255, 255, 0.45) !important;
+                0 8px 22px rgba(0, 0, 0, 0.24),
+                0 0 12px rgba(250, 204, 21, 0.22),
+                inset 0 1px 1px rgba(255, 255, 255, 0.35) !important;
+        }
+
+        .profile-glass-clear::after {
+            content: "";
+            position: absolute;
+            inset: -1.5px;
+            border-radius: inherit;
+            padding: 1.5px;
+            background: conic-gradient(
+                from var(--neon-angle),
+                transparent 0deg,
+                transparent 245deg,
+                rgba(250, 204, 21, 0.35) 285deg,
+                #fde047 328deg,
+                #ffffff 346deg,
+                #facc15 360deg
+            );
+            -webkit-mask:
+                linear-gradient(#000 0 0) content-box,
+                linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: solarisNeonOrbit 4.2s linear infinite;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .profile-glass-clear > * {
+            position: relative;
+            z-index: 3;
         }
 
         #solaris-splash-screen {
@@ -2257,7 +2285,7 @@
             minerWord: "miner",
             activeBadge: "Active ✓",
             holdReqPrefix: "Hold",
-            buyToHoldBtn: "🛒 Hold",
+            buyToHoldBtn: "🔒 Hold",
             verifyFirstBtn: "🔒 Verify",
             wheelSpinBtnText: "SPIN WHEEL",
             wheelSpinningText: "SPINNING...",
@@ -2402,7 +2430,7 @@
                 minerWord: "юнит",
                 activeBadge: "Активен ✓",
                 holdReqPrefix: "Холд",
-                buyToHoldBtn: "🛒 Холд",
+                buyToHoldBtn: "🔒 Холд",
                 verifyFirstBtn: "🔒 Проверка",
                 wheelSpinBtnText: "КРУТИТЬ",
                 wheelSpinningText: "ВРАЩЕНИЕ...",
@@ -2492,7 +2520,7 @@
                 minerWord: "矿机",
                 activeBadge: "已激活 ✓",
                 holdReqPrefix: "持仓",
-                buyToHoldBtn: "🛒 持仓",
+                buyToHoldBtn: "🔒 持仓",
                 verifyFirstBtn: "🔒 验证",
                 wheelSpinBtnText: "开始抽奖",
                 wheelSpinningText: "转动中...",
@@ -2582,7 +2610,7 @@
                 minerWord: "Miner",
                 activeBadge: "Aktiv ✓",
                 holdReqPrefix: "Hold",
-                buyToHoldBtn: "🛒 Hold",
+                buyToHoldBtn: "🔒 Hold",
                 verifyFirstBtn: "🔒 Prüfen",
                 wheelSpinBtnText: "RAD DREHEN",
                 wheelSpinningText: "DREHT...",
@@ -2672,7 +2700,7 @@
                 minerWord: "माइनर",
                 activeBadge: "सक्रिय ✓",
                 holdReqPrefix: "होल्ड",
-                buyToHoldBtn: "🛒 होल्ड",
+                buyToHoldBtn: "🔒 होल्ड",
                 verifyFirstBtn: "🔒 वेरिफाई",
                 wheelSpinBtnText: "व्हील घुमाएं",
                 wheelSpinningText: "घूम रहा है...",
@@ -2760,7 +2788,7 @@
                 minerWord: "واحد",
                 activeBadge: "فعال ✓",
                 holdReqPrefix: "هولد",
-                buyToHoldBtn: "🛒 خرید و هولد",
+                buyToHoldBtn: "🔒 هولد",
                 verifyFirstBtn: "🔒 تایید ولت",
                 wheelSpinBtnText: "SPIN WHEEL",
                 wheelSpinningText: "SPINNING...",
@@ -4569,12 +4597,12 @@
                 if (active) {
                     btnClass += " owned";
                     btnLabel = t("activeBadge");
-                } else if (!verified) {
+                } else if (u.holdReq <= 0) {
                     btnClass += " wallet-locked";
                     btnLabel = t("verifyFirstBtn");
                 } else {
                     btnClass += " hold-cta";
-                    btnLabel = t("buyToHoldBtn");
+                    btnLabel = `${t("buyToHoldBtn")} ${formatNum(u.holdReq)}`;
                 }
 
                 return `
