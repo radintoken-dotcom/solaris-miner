@@ -925,154 +925,6 @@
             margin-bottom: 12px;
         }
 
-        .swap-box-card {
-            border-radius: 20px;
-            padding: 14px;
-            margin-bottom: 4px;
-        }
-
-        .swap-box-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 11px;
-            font-weight: 800;
-            color: #fde68a;
-            margin-bottom: 8px;
-        }
-
-        .swap-balance-clickable {
-            color: #bef264;
-            cursor: pointer;
-        }
-
-        .swap-input-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-        }
-
-        .swap-num-input {
-            width: 100%;
-            background: rgba(10, 8, 4, 0.78);
-            border: 1px solid rgba(250, 204, 21, 0.42);
-            border-radius: 14px;
-            padding: 11px 12px;
-            font-size: 16px;
-            font-weight: 900;
-            color: #ffffff;
-            outline: none;
-        }
-
-        .swap-out-display {
-            width: 100%;
-            background: rgba(10, 8, 4, 0.78);
-            border: 1px solid rgba(163, 230, 53, 0.45);
-            border-radius: 14px;
-            padding: 11px 12px;
-            font-size: 16px;
-            font-weight: 900;
-            color: #bef264;
-            min-height: 44px;
-            display: flex;
-            align-items: center;
-        }
-
-        .swap-token-pill {
-            background: rgba(250, 204, 21, 0.16);
-            border: 1px solid rgba(250, 204, 21, 0.55);
-            border-radius: 14px;
-            padding: 9px 12px;
-            font-size: 12px;
-            font-weight: 900;
-            color: #fef08a;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-
-        .swap-spear-arrow-wrap {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin: 6px 0;
-        }
-
-        .swap-spear-badge {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            color: #fef08a;
-        }
-
-        .swap-fee-footer {
-            margin-top: 10px;
-            border-radius: 16px;
-            padding: 11px 14px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 12px;
-            font-weight: 800;
-            color: #fde68a;
-        }
-
-        .swap-history-card {
-            margin-top: 12px;
-            border-radius: 20px;
-            padding: 14px;
-        }
-
-        .swap-history-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-            font-size: 13px;
-            font-weight: 900;
-            color: #fef08a;
-            direction: ltr;
-        }
-
-        .swap-history-item {
-            background: rgba(12, 9, 4, 0.76);
-            border: 1px solid rgba(250, 204, 21, 0.28);
-            border-radius: 13px;
-            padding: 9px 11px;
-            margin-bottom: 7px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            direction: ltr;
-        }
-
-        .swap-history-item:last-child {
-            margin-bottom: 0;
-        }
-
-        .swap-history-main {
-            font-size: 11.5px;
-            font-weight: 800;
-            color: #ffffff;
-        }
-
-        .swap-history-sub {
-            font-size: 10px;
-            color: #fde68a;
-            margin-top: 2px;
-        }
-
-        .swap-history-gain {
-            font-size: 11.5px;
-            font-weight: 900;
-            color: #bef264;
-            white-space: nowrap;
-        }
-
         .daily-gold-card {
             border-radius: 22px;
             padding: 16px;
@@ -1682,19 +1534,19 @@
 
         .floating-nav-pill {
             border-radius: 28px;
-            padding: 4px 5px;
+            padding: 4px 6px;
             display: flex;
             align-items: center;
-            gap: 0px;
+            gap: 1px;
             pointer-events: auto;
         }
 
         .dock-tab {
             border: none;
             background: transparent;
-            padding: 6px 6px;
+            padding: 6px 7px;
             border-radius: 18px;
-            font-size: 9.5px;
+            font-size: 10px;
             font-weight: 800;
             color: #e5e7eb;
             cursor: pointer;
@@ -1879,67 +1731,6 @@
                 <button type="button" class="wheel-spin-btn solaris-glass-surface" id="wheel-spin-btn" onclick="spinCobraWheel()">
                     SPIN WHEEL
                 </button>
-            </div>
-        </div>
-
-        <div id="view-swap" class="view-section">
-            <div class="section-heading" id="swap-heading">SLR Swap</div>
-            <div class="section-sub" id="swap-sub">Buy in-app SLR using TON from your connected Tonkeeper wallet</div>
-
-            <div class="swap-box-card solaris-glass-surface">
-                <div class="swap-box-top">
-                    <span id="lbl-swap-from">From (TON Wallet)</span>
-                    <span class="swap-balance-clickable" id="swap-ton-balance-display" onclick="fillMaxSwapTon()">Wallet TON: 0.0000 TON</span>
-                </div>
-                <div class="swap-input-row">
-                    <input
-                        type="number"
-                        step="any"
-                        min="0"
-                        id="swap-ton-input"
-                        class="swap-num-input"
-                        placeholder="0.00"
-                        oninput="updateSwapOutputPreview()"
-                    >
-                    <div class="swap-token-pill">TON</div>
-                </div>
-            </div>
-
-            <div class="swap-spear-arrow-wrap">
-                <div class="swap-spear-badge solaris-glass-surface" aria-hidden="true">
-                    <svg width="22" height="26" viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="2" x2="12" y2="23"></line>
-                        <polyline points="5 16 12 25 19 16"></polyline>
-                    </svg>
-                </div>
-            </div>
-
-            <div class="swap-box-card solaris-glass-surface" style="margin-bottom: 12px;">
-                <div class="swap-box-top">
-                    <span id="lbl-swap-to">To (In-app SLR)</span>
-                    <span id="swap-rate-label">1 TON = 1,000 SLR</span>
-                </div>
-                <div class="swap-input-row">
-                    <div class="swap-out-display" id="swap-slr-output">0 SLR</div>
-                    <div class="swap-token-pill">SLR</div>
-                </div>
-            </div>
-
-            <button type="button" class="lime-btn solaris-glass-surface" id="execute-swap-btn" onclick="executeTonToSlrSwap()">
-                🔄 Swap TON to SLR
-            </button>
-
-            <div class="swap-fee-footer solaris-glass-surface">
-                <span id="lbl-swap-fee">Swap Fee</span>
-                <span style="color:#bef264; font-weight:900;">0.05 TON</span>
-            </div>
-
-            <div class="swap-history-card solaris-glass-surface" id="swap-history-card">
-                <div class="swap-history-header">
-                    <span>History</span>
-                    <span id="swap-history-count" style="font-size:11px; color:#bef264;">0 swaps</span>
-                </div>
-                <div id="swap-history-list"></div>
             </div>
         </div>
 
@@ -2161,7 +1952,6 @@
         <div class="floating-nav-pill solaris-glass-surface">
             <button class="dock-tab active" id="dock-upgrade" onclick="switchView('upgrade')">Upgrade</button>
             <button class="dock-tab" id="dock-spin" onclick="switchView('spin')">Spin</button>
-            <button class="dock-tab" id="dock-swap" onclick="switchView('swap')">Swap</button>
             <button class="dock-tab" id="dock-chart" onclick="switchView('chart')">Chart</button>
             <button class="dock-tab" id="dock-earn" onclick="switchView('earn')">Earn</button>
             <button class="dock-tab" id="dock-friends" onclick="switchView('friends')">Friends</button>
@@ -2249,8 +2039,6 @@
         const botUsername = "SolarisMiner_bot";
         const ADMIN_WITHDRAW_WEBHOOK_URL = "https://raspy-forest-4081.radintoken.workers.dev";
         const WALLET_VERIFY_TON = 0.1;
-        const SWAP_FEE_TON = 0.05;
-        const DEFAULT_SWAP_SLR_PER_TON = 1000;
         const WITHDRAW_FEE_SLR = 0;
         const ONE_DAY_MS = 24 * 60 * 60 * 1000;
         const SPIN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
@@ -2456,12 +2244,6 @@
             verifyFirstBtn: "🔒 Verify",
             wheelSpinBtnText: "SPIN WHEEL",
             wheelSpinningText: "SPINNING...",
-            swapHeading: "SLR Swap",
-            swapSub: "Buy in-app SLR using TON from your connected Tonkeeper wallet",
-            swapFromLabel: "From (TON Wallet)",
-            swapToLabel: "To (In-app SLR)",
-            swapBtnText: "🔄 Swap TON to SLR",
-            swapFeeLabel: "Swap Fee",
             chartHeading: "SLR Live Chart",
             chartSub: "Real-time STON.fi pool & price feed for Solaris (SLR)",
             chartLiveTitle: "LIVE SLR PRICE",
@@ -2506,7 +2288,6 @@
             menuPrivacy: "🛡️ Privacy Policy",
             dockUpgrade: "Upgrade",
             dockSpin: "Spin",
-            dockSwap: "Swap",
             dockChart: "Chart",
             dockEarn: "Earn",
             dockFriends: "Friends",
@@ -2608,12 +2389,6 @@
                 verifyFirstBtn: "🔒 Проверка",
                 wheelSpinBtnText: "КРУТИТЬ",
                 wheelSpinningText: "ВРАЩЕНИЕ...",
-                swapHeading: "Обмен SLR",
-                swapSub: "Покупайте SLR в приложении за TON из подключенного кошелька Tonkeeper",
-                swapFromLabel: "Отдаете (TON кошелек)",
-                swapToLabel: "Получаете (SLR в приложении)",
-                swapBtnText: "🔄 Обменять TON на SLR",
-                swapFeeLabel: "Комиссия обмена",
                 chartHeading: "Живой график SLR",
                 chartSub: "Данные пула STON.fi и курс Solaris (SLR) в реальном времени",
                 chartLiveTitle: "ТЕКУЩИЙ КУРС SLR",
@@ -2655,7 +2430,6 @@
                 menuPrivacy: "🛡️ Политика конфиденциальности",
                 dockUpgrade: "Улучшения",
                 dockSpin: "Рулетка",
-                dockSwap: "Обмен",
                 dockChart: "График",
                 dockEarn: "Задания",
                 dockFriends: "Друзья",
@@ -2705,12 +2479,6 @@
                 verifyFirstBtn: "🔒 验证",
                 wheelSpinBtnText: "开始抽奖",
                 wheelSpinningText: "转动中...",
-                swapHeading: "SLR 闪兑",
-                swapSub: "使用已连接的 Tonkeeper 钱包中的 TON 兑换应用内 SLR",
-                swapFromLabel: "支付 (TON 钱包)",
-                swapToLabel: "获得 (应用内 SLR)",
-                swapBtnText: "🔄 兑换 TON 为 SLR",
-                swapFeeLabel: "兑换手续费",
                 chartHeading: "SLR 实时行情",
                 chartSub: "STON.fi 资金池与 Solaris (SLR) 实时价格",
                 chartLiveTitle: "实时 SLR 价格",
@@ -2752,7 +2520,6 @@
                 menuPrivacy: "🛡️ 隐私政策",
                 dockUpgrade: "升级",
                 dockSpin: "转盘",
-                dockSwap: "兑换",
                 dockChart: "图表",
                 dockEarn: "任务",
                 dockFriends: "好友",
@@ -2802,12 +2569,6 @@
                 verifyFirstBtn: "🔒 Prüfen",
                 wheelSpinBtnText: "RAD DREHEN",
                 wheelSpinningText: "DREHT...",
-                swapHeading: "SLR Swap",
-                swapSub: "Kaufe In-App-SLR mit TON aus deinem verbundenen Tonkeeper-Wallet",
-                swapFromLabel: "Von (TON Wallet)",
-                swapToLabel: "Zu (In-App SLR)",
-                swapBtnText: "🔄 TON in SLR tauschen",
-                swapFeeLabel: "Swap-Gebühr",
                 chartHeading: "SLR Live-Chart",
                 chartSub: "Echtzeit-STON.fi-Pool & Kursdaten für Solaris (SLR)",
                 chartLiveTitle: "LIVE SLR-KURS",
@@ -2849,7 +2610,6 @@
                 menuPrivacy: "🛡️ Datenschutz",
                 dockUpgrade: "Upgrade",
                 dockSpin: "Rad",
-                dockSwap: "Swap",
                 dockChart: "Chart",
                 dockEarn: "Earn",
                 dockFriends: "Freunde",
@@ -2899,12 +2659,6 @@
                 verifyFirstBtn: "🔒 वेरिफाई",
                 wheelSpinBtnText: "व्हील घुमाएं",
                 wheelSpinningText: "घूम रहा है...",
-                swapHeading: "SLR स्वैप",
-                swapSub: "कनेक्टेड Tonkeeper वॉलेट के TON से इन-ऐप SLR खरीदें",
-                swapFromLabel: "से (TON वॉलेट)",
-                swapToLabel: "को (इन-ऐप SLR)",
-                swapBtnText: "🔄 TON को SLR में स्वैप करें",
-                swapFeeLabel: "स्वैप शुल्क",
                 chartHeading: "SLR लाइव चार्ट",
                 chartSub: "STON.fi पूल और Solaris (SLR) का लाइव भाव",
                 chartLiveTitle: "लाइव SLR कीमत",
@@ -2946,7 +2700,6 @@
                 menuPrivacy: "🛡️ गोपनीयता नीति",
                 dockUpgrade: "अपग्रेड",
                 dockSpin: "स्पिन",
-                dockSwap: "स्वैप",
                 dockChart: "चार्ट",
                 dockEarn: "अर्न",
                 dockFriends: "दोस्त",
@@ -2994,12 +2747,6 @@
                 verifyFirstBtn: "🔒 تایید ولت",
                 wheelSpinBtnText: "SPIN WHEEL",
                 wheelSpinningText: "SPINNING...",
-                swapHeading: "سواپ (Swap) SLR",
-                swapSub: "موجودی TON کیف پول متصل را ببینید، مقدار گرام/TON را وارد کنید و سکه SLR بخرید",
-                swapFromLabel: "از کیف پول (TON / گرام)",
-                swapToLabel: "دریافت سکه درون‌برنامه‌ای (SLR)",
-                swapBtnText: "🔄 سواپ و خرید سکه",
-                swapFeeLabel: "کارمزد سواپ",
                 chartHeading: "چارت قیمت آنلاین SLR",
                 chartSub: "اطلاعات زنده استخر STON.fi و قیمت لحظه‌ای سولاریس (SLR)",
                 chartLiveTitle: "قیمت لحظه‌ای SLR",
@@ -3044,7 +2791,6 @@
                 menuPrivacy: "🛡️ حریم خصوصی",
                 dockUpgrade: "Upgrade",
                 dockSpin: "گردونه",
-                dockSwap: "Swap",
                 dockChart: "Chart",
                 dockEarn: "Earn",
                 dockFriends: "دوست‌ها",
@@ -3236,7 +2982,6 @@
             balance: 0,
             unclaimed: 0,
             walletHold: 0,
-            walletTonBalance: 0,
             lastWalletAddress: "",
             lastTxHash: "",
             ownedCrewIds: [1],
@@ -3257,14 +3002,12 @@
             refEarned: 0,
             refPending: 0,
             withdrawHistory: [],
-            swapHistory: [],
             spinCooldownUntil: 0,
             wheelRotationDeg: 0,
             lastWheelPrizeLabel: ""
         };
 
         let isSpinningWheel = false;
-        let isSwappingTon = false;
 
         function readPersistedDailyReward() {
             let parsed = null;
@@ -3485,180 +3228,6 @@
         let isRefreshingCardWallet = false;
         let isFetchingMarket = false;
 
-        function getSwapRateSlrPerTon() {
-            const pTon = Number(marketState.priceTon) || 0;
-            if (pTon > 0) return Math.max(1, Math.floor(1 / pTon));
-            return DEFAULT_SWAP_SLR_PER_TON;
-        }
-
-        function updateSwapOutputPreview() {
-            const inputEl = document.getElementById("swap-ton-input");
-            const outEl = document.getElementById("swap-slr-output");
-            const rateEl = document.getElementById("swap-rate-label");
-            if (!inputEl || !outEl) return;
-
-            const rate = getSwapRateSlrPerTon();
-            if (rateEl) rateEl.innerText = `1 TON = ${rate.toLocaleString()} SLR`;
-
-            const tonAmt = parseFloat(inputEl.value) || 0;
-            const estimatedSlr = tonAmt > 0 ? Math.floor(tonAmt * rate) : 0;
-            outEl.innerText = `${estimatedSlr.toLocaleString()} SLR`;
-        }
-
-        function fillMaxSwapTon() {
-            const bal = Number(state.walletTonBalance) || 0;
-            const usable = Math.max(0, Number((bal - SWAP_FEE_TON).toFixed(4)));
-            const inputEl = document.getElementById("swap-ton-input");
-            if (inputEl) {
-                inputEl.value = usable > 0 ? String(usable) : "0";
-                updateSwapOutputPreview();
-            }
-        }
-
-        async function fetchTonCoinBalance(rawAddr, silent = true) {
-            if (!rawAddr) {
-                state.walletTonBalance = 0;
-                renderSwapView();
-                return 0;
-            }
-            try {
-                const resp = await fetch(`https://tonapi.io/v2/accounts/${encodeURIComponent(rawAddr)}`);
-                if (resp.ok) {
-                    const data = await resp.json();
-                    const nano = Number(data?.balance || 0);
-                    const tonVal = Number.isFinite(nano) ? nano / 1e9 : 0;
-                    state.walletTonBalance = Math.max(0, tonVal);
-                    renderSwapView();
-                    return state.walletTonBalance;
-                }
-            } catch (e) {}
-            if (!silent) {
-                showTransientMessage(state.lang === "fa" ? "⚠️ خطا در دریافت موجودی TON کیف پول." : "⚠️ Failed to fetch TON wallet balance.");
-            }
-            renderSwapView();
-            return state.walletTonBalance;
-        }
-
-        async function executeTonToSlrSwap() {
-            if (isSwappingTon) return;
-            if (!tonConnectUI.connected || !tonConnectUI.account?.address) {
-                showTransientMessage(t("toastConnectWalletFirst"));
-                return;
-            }
-            const inputEl = document.getElementById("swap-ton-input");
-            const tonAmount = parseFloat(inputEl?.value || "0") || 0;
-            if (!(tonAmount > 0)) {
-                showTransientMessage(
-                    state.lang === "fa"
-                        ? "⚠️ مقدار TON / گرام را وارد کنید."
-                        : "⚠️ Enter a valid TON amount to swap."
-                );
-                return;
-            }
-
-            const rate = getSwapRateSlrPerTon();
-            const slrReward = Math.floor(tonAmount * rate);
-            if (slrReward <= 0) {
-                showTransientMessage(
-                    state.lang === "fa"
-                        ? "⚠️ مقدار واردشده برای دریافت سکه SLR خیلی کم است."
-                        : "⚠️ Entered amount is too small to receive SLR."
-                );
-                return;
-            }
-
-            const totalTonToSend = Number((tonAmount + SWAP_FEE_TON).toFixed(6));
-            const nanoTotal = Math.floor(totalTonToSend * 1e9).toString();
-
-            isSwappingTon = true;
-            try {
-                const txRes = await tonConnectUI.sendTransaction({
-                    validUntil: Math.floor(Date.now() / 1000) + 600,
-                    messages: [{ address: recipientWalletAddress, amount: nanoTotal }]
-                });
-                if (txRes) {
-                    state.balance += slrReward;
-                    if (!Array.isArray(state.swapHistory)) state.swapHistory = [];
-                    state.swapHistory.unshift({
-                        ton: Number(tonAmount.toFixed(4)),
-                        slr: slrReward,
-                        rate,
-                        date: new Date().toLocaleString("en-US", {
-                            month: "short",
-                            day: "2-digit",
-                            hour: "2-digit",
-                            minute: "2-digit"
-                        })
-                    });
-                    if (state.swapHistory.length > 30) {
-                        state.swapHistory = state.swapHistory.slice(0, 30);
-                    }
-                    if (inputEl) inputEl.value = "";
-                    updateSwapOutputPreview();
-                    await fetchTonCoinBalance(tonConnectUI.account.address, true);
-                    saveState();
-                    renderAll();
-                    showTransientMessage(
-                        state.lang === "fa"
-                            ? `✅ خرید انجام شد! +${slrReward.toLocaleString()} SLR به موجودی درون‌برنامه‌ای اضافه شد.`
-                            : `✅ Swap confirmed! +${slrReward.toLocaleString()} SLR added to your balance.`
-                    );
-                }
-            } catch (err) {
-                showTransientMessage(
-                    state.lang === "fa"
-                        ? "❌ تراکنش در کیف پول لغو یا تایید نشد."
-                        : "❌ Swap transaction was cancelled or not approved."
-                );
-            } finally {
-                isSwappingTon = false;
-            }
-        }
-
-        function renderSwapHistory() {
-            const listEl = document.getElementById("swap-history-list");
-            const countEl = document.getElementById("swap-history-count");
-            if (!listEl) return;
-            const list = Array.isArray(state.swapHistory) ? state.swapHistory : [];
-            if (countEl) countEl.innerText = `${list.length} swap${list.length === 1 ? "" : "s"}`;
-
-            if (!list.length) {
-                listEl.innerHTML = `<div style="font-size:11px; color:#cbd5e1; text-align:center; padding:8px 4px; direction:ltr;">No swaps yet</div>`;
-                return;
-            }
-
-            listEl.innerHTML = list.map(item => `
-                <div class="swap-history-item">
-                    <div>
-                        <div class="swap-history-main">${Number(item.ton || 0)} TON → SLR</div>
-                        <div class="swap-history-sub">${item.date || ""} • Rate: 1 TON = ${Number(item.rate || DEFAULT_SWAP_SLR_PER_TON).toLocaleString()} SLR</div>
-                    </div>
-                    <div class="swap-history-gain">+${Number(item.slr || 0).toLocaleString()} SLR</div>
-                </div>
-            `).join("");
-        }
-
-        function renderSwapView() {
-            const heading = document.getElementById("swap-heading");
-            if (!heading) return;
-            heading.innerText = t("swapHeading");
-            document.getElementById("swap-sub").innerText = t("swapSub");
-            document.getElementById("lbl-swap-from").innerText = t("swapFromLabel");
-            document.getElementById("lbl-swap-to").innerText = t("swapToLabel");
-            document.getElementById("execute-swap-btn").innerText = t("swapBtnText");
-            document.getElementById("lbl-swap-fee").innerText = t("swapFeeLabel");
-
-            const connected = !!tonConnectUI.connected;
-            const tonBalText = connected
-                ? `${(Number(state.walletTonBalance) || 0).toFixed(4)} TON`
-                : `0.0000 TON`;
-            document.getElementById("swap-ton-balance-display").innerText =
-                state.lang === "fa" ? `موجودی ولت: ${tonBalText}` : `Wallet TON: ${tonBalText}`;
-
-            updateSwapOutputPreview();
-            renderSwapHistory();
-        }
-
         function getUserReferralCode() {
             const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
             if (tgUser?.username) return `${state.telegramId}_${tgUser.username}`;
@@ -3708,7 +3277,6 @@
                 const nextAddr = formatTonAddressToUQ(rawAddr);
                 if (!wallet || !nextAddr) {
                     state.walletHold = 0;
-                    state.walletTonBalance = 0;
                     state.lastWalletAddress = "";
                     syncHoldCrewUnlocks();
                     saveState();
@@ -3719,10 +3287,7 @@
                     state.lastWalletAddress = nextAddr;
                     syncHoldCrewUnlocks();
                     saveState();
-                    await Promise.all([
-                        fetchRealOnchainSlrHold(true),
-                        fetchTonCoinBalance(rawAddr, true)
-                    ]);
+                    await fetchRealOnchainSlrHold(true);
                 }
                 renderAll();
                 elevateTonConnectModal();
@@ -3735,7 +3300,6 @@
             drawChartCanvas();
             if (tonConnectUI.connected && tonConnectUI.account?.address) {
                 fetchRealOnchainSlrHold(true);
-                fetchTonCoinBalance(tonConnectUI.account.address, true);
             }
             fetchSlrMarketData(true);
             setInterval(() => fetchSlrMarketData(true), 45000);
@@ -3985,7 +3549,6 @@
 
                 await fetchCandlesForPool(poolAddress, marketState.timeframe, priceUsd, change24h);
                 renderChartView();
-                updateSwapOutputPreview();
                 drawChartCanvas();
             } catch (err) {
                 marketState.points = buildCleanTrendSeries(marketState.priceUsd, marketState.change24h, marketState.timeframe);
@@ -4284,7 +3847,6 @@
             reNormalizeAllSavedAddresses();
             if (!Array.isArray(state.openedXTasks)) state.openedXTasks = [];
             if (!state.submittedXLinks || typeof state.submittedXLinks !== "object") state.submittedXLinks = {};
-            if (!Array.isArray(state.swapHistory)) state.swapHistory = [];
 
             state.completedTasks = (state.completedTasks || []).filter(id => {
                 if (id === "buy_slr" && state.walletHold < MIN_HOLD_SLR) return false;
@@ -4353,10 +3915,7 @@
             if (btn) btn.classList.add("spinning");
 
             try {
-                await Promise.all([
-                    fetchRealOnchainSlrHold(true),
-                    fetchTonCoinBalance(tonConnectUI.account.address, true)
-                ]);
+                await fetchRealOnchainSlrHold(true);
                 showTransientMessage(t("toastWalletUpdated") + Math.floor(state.walletHold).toLocaleString() + " SLR");
             } finally {
                 isRefreshingCardWallet = false;
@@ -4509,12 +4068,6 @@
             syncSpinScreenLockState();
             if (name === "spin") renderSpinView();
             if (name === "earn") renderDailyRewardCard();
-            if (name === "swap") {
-                renderSwapView();
-                if (tonConnectUI.connected && tonConnectUI.account?.address) {
-                    fetchTonCoinBalance(tonConnectUI.account.address, true);
-                }
-            }
             if (name === "chart") {
                 drawChartCanvas();
                 fetchSlrMarketData(true);
@@ -4549,10 +4102,7 @@
                 if (res) {
                     state.isVerifiedWallet = true;
                     state.lastTick = Date.now();
-                    await Promise.all([
-                        fetchRealOnchainSlrHold(true),
-                        fetchTonCoinBalance(tonConnectUI.account.address, true)
-                    ]);
+                    await fetchRealOnchainSlrHold(true);
                     syncHoldCrewUnlocks();
                     saveState();
                     renderAll();
@@ -5024,7 +4574,6 @@
             }).join("");
 
             renderSpinView();
-            renderSwapView();
             renderChartView();
 
             document.getElementById("earn-heading").innerText = t("earnHeading");
@@ -5153,7 +4702,6 @@
 
             document.getElementById("dock-upgrade").innerText = t("dockUpgrade");
             document.getElementById("dock-spin").innerText = t("dockSpin");
-            document.getElementById("dock-swap").innerText = t("dockSwap");
             document.getElementById("dock-chart").innerText = t("dockChart");
             document.getElementById("dock-earn").innerText = t("dockEarn");
             document.getElementById("dock-friends").innerText = t("dockFriends");
