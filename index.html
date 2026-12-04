@@ -159,6 +159,20 @@
             z-index: 3;
         }
 
+        .profile-glass-clear {
+            background-color: rgba(255, 251, 235, 0.12) !important;
+            background-image:
+                linear-gradient(180deg, rgba(255, 251, 235, 0.16) 0%, rgba(250, 204, 21, 0.08) 100%),
+                var(--wheel-bg-img) !important;
+            backdrop-filter: blur(8px) saturate(130%) !important;
+            -webkit-backdrop-filter: blur(8px) saturate(130%) !important;
+            border: 1.5px solid rgba(254, 249, 195, 0.65) !important;
+            box-shadow:
+                0 8px 22px rgba(0, 0, 0, 0.28),
+                0 0 14px rgba(250, 204, 21, 0.28),
+                inset 0 1px 1px rgba(255, 255, 255, 0.45) !important;
+        }
+
         #solaris-splash-screen {
             position: fixed;
             inset: 0;
@@ -483,7 +497,7 @@
             border-radius: 20px;
             position: relative;
             overflow: hidden;
-            color: #1c1917;
+            color: #ffffff;
             background-color: #291504;
             background-image: var(--bank-card-img);
             background-position: center center;
@@ -498,10 +512,10 @@
 
         .card-slot-box {
             position: absolute;
-            top: 16.5%;
-            height: 15.2%;
+            top: 16%;
+            height: 16%;
             border-radius: 10px;
-            padding: 3px 6px;
+            padding: 2px 4px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -511,21 +525,21 @@
         }
 
         .card-slot-box.left-slot {
-            left: 5.5%;
-            width: 34.5%;
+            left: 3.5%;
+            width: 39%;
         }
 
         .card-slot-box.right-slot {
-            right: 5.5%;
-            width: 34.5%;
+            right: 4%;
+            width: 35%;
         }
 
         .card-slot-label {
-            font-size: clamp(8.5px, 2.3vw, 10.5px);
+            font-size: clamp(8.5px, 2.25vw, 10.5px);
             font-weight: 900;
             line-height: 1.15;
-            color: #241203;
-            text-shadow: 0 1px 0 rgba(255, 251, 235, 0.7);
+            color: #ffffff;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -533,14 +547,12 @@
         }
 
         .card-slot-value {
-            font-size: clamp(10.5px, 2.9vw, 14.5px);
+            font-size: clamp(9.5px, 2.55vw, 13px);
             font-weight: 900;
             line-height: 1.2;
-            letter-spacing: 0.2px;
-            color: #140c05;
-            text-shadow:
-                0 1px 0 rgba(255, 251, 235, 0.85),
-                0 1px 3px rgba(69, 26, 3, 0.35);
+            letter-spacing: -0.15px;
+            color: #ffffff;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
             margin-top: 1px;
             white-space: nowrap;
             overflow: hidden;
@@ -549,34 +561,33 @@
         }
 
         @keyframes cardWalletSpin {
-            0% { transform: translate(-50%, -50%) rotate(0deg); }
-            100% { transform: translate(-50%, -50%) rotate(360deg); }
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
 
         .card-wallet-refresh-btn {
             position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 34px;
-            height: 34px;
+            left: 4.5%;
+            bottom: 5.5%;
+            width: 32px;
+            height: 32px;
             border-radius: 50%;
             border: 1.5px solid rgba(254, 240, 138, 0.95);
-            background: rgba(17, 24, 39, 0.68);
-            color: #fef08a;
+            background: rgba(17, 24, 39, 0.72);
+            color: #ffffff;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
             box-shadow:
-                0 0 14px rgba(253, 224, 71, 0.75),
+                0 0 12px rgba(253, 224, 71, 0.65),
                 inset 0 1px 2px rgba(255, 255, 255, 0.35);
             z-index: 5;
             transition: transform 0.15s ease, background 0.2s ease;
         }
 
         .card-wallet-refresh-btn:active {
-            transform: translate(-50%, -50%) scale(0.92);
+            transform: scale(0.92);
         }
 
         .card-wallet-refresh-btn.spinning {
@@ -593,18 +604,15 @@
             border: none;
             border-radius: 10px;
             padding: 0 6px;
-            color: #ffe875;
+            color: #ffffff;
             font-size: clamp(10.5px, 2.75vw, 13px);
             font-weight: 900;
             letter-spacing: 0.35px;
             line-height: 1;
             text-align: center;
             text-shadow:
-                0 -1px 0 rgba(255, 253, 224, 0.72),
-                0 1px 0 rgba(120, 53, 15, 0.95),
-                0 2px 2px rgba(36, 14, 2, 0.92),
-                0 3px 6px rgba(0, 0, 0, 0.72),
-                0 0 8px rgba(250, 204, 21, 0.38);
+                0 1px 3px rgba(0, 0, 0, 0.9),
+                0 0 8px rgba(0, 0, 0, 0.75);
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -1260,7 +1268,7 @@
 
         .profile-center-head {
             text-align: center;
-            padding: 14px 12px 16px;
+            padding: 16px 12px 18px;
             border-radius: 22px;
             margin-bottom: 12px;
             color: #ffffff;
@@ -1268,11 +1276,11 @@
 
         .profile-center-head > div {
             color: #ffffff;
-            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
         }
 
         #profile-id-sub {
-            color: #fde68a !important;
+            color: #fef08a !important;
         }
 
         .profile-big-avatar {
@@ -1658,7 +1666,7 @@
                     </div>
 
                     <button type="button" class="card-wallet-refresh-btn" id="card-wallet-refresh-btn" onclick="refreshWalletBalanceFromCard()" title="Refresh Wallet Balance" aria-label="Refresh Wallet Balance">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
                             <path d="M3 3v5h5"></path>
                             <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
@@ -1887,7 +1895,7 @@
         </div>
 
         <div id="view-profile" class="view-section">
-            <div class="profile-center-head solaris-glass-surface">
+            <div class="profile-center-head profile-glass-clear">
                 <img id="profile-big-avatar" src="./image_1be087b2.jpg" class="profile-big-avatar" alt="Profile" onclick="openProfilePhotoModal()" onerror="handleAvatarError(this)">
                 <div style="font-size:22px; font-weight:900;" id="profile-name-big">mohammad</div>
                 <div style="font-size:11px; color:#fde68a; margin-top:2px;" id="profile-id-sub">ID 1007321991</div>
