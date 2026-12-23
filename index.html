@@ -12,17 +12,6 @@
         window.dispatchEvent(new Event("ton-core-ready"));
     </script>
     <style>
-        @property --neon-angle {
-            syntax: "<angle>";
-            initial-value: 0deg;
-            inherits: false;
-        }
-
-        @keyframes solarisNeonOrbit {
-            0% { --neon-angle: 0deg; }
-            100% { --neon-angle: 360deg; }
-        }
-
         @keyframes splashFadeOut {
             0% { opacity: 1; }
             100% { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -123,80 +112,11 @@
             background-size: cover !important;
             background-repeat: no-repeat !important;
             border: 1.5px solid rgba(250, 204, 21, 0.44) !important;
-            box-shadow:
-                0 6px 18px rgba(0, 0, 0, 0.45),
-                0 0 10px rgba(250, 204, 21, 0.18) !important;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45) !important;
             color: #fffbeb;
         }
 
-        .solaris-glass-surface::after {
-            content: "";
-            position: absolute;
-            inset: -1.5px;
-            border-radius: inherit;
-            padding: 1.5px;
-            background: conic-gradient(
-                from var(--neon-angle),
-                transparent 0deg,
-                transparent 245deg,
-                rgba(250, 204, 21, 0.35) 285deg,
-                #fde047 328deg,
-                #ffffff 346deg,
-                #facc15 360deg
-            );
-            -webkit-mask:
-                linear-gradient(#000 0 0) content-box,
-                linear-gradient(#000 0 0);
-            -webkit-mask-composite: xor;
-            mask-composite: exclude;
-            animation: solarisNeonOrbit 4.2s linear infinite;
-            pointer-events: none;
-            z-index: 2;
-        }
-
         .solaris-glass-surface > * {
-            position: relative;
-            z-index: 3;
-        }
-
-        .profile-glass-clear {
-            position: relative;
-            background: linear-gradient(180deg, rgba(255, 251, 235, 0.11) 0%, rgba(250, 204, 21, 0.05) 100%) !important;
-            backdrop-filter: blur(7px) saturate(135%) !important;
-            -webkit-backdrop-filter: blur(7px) saturate(135%) !important;
-            border: 1.5px solid rgba(254, 249, 195, 0.55) !important;
-            box-shadow:
-                0 8px 22px rgba(0, 0, 0, 0.24),
-                0 0 12px rgba(250, 204, 21, 0.22),
-                inset 0 1px 1px rgba(255, 255, 255, 0.35) !important;
-        }
-
-        .profile-glass-clear::after {
-            content: "";
-            position: absolute;
-            inset: -1.5px;
-            border-radius: inherit;
-            padding: 1.5px;
-            background: conic-gradient(
-                from var(--neon-angle),
-                transparent 0deg,
-                transparent 245deg,
-                rgba(250, 204, 21, 0.35) 285deg,
-                #fde047 328deg,
-                #ffffff 346deg,
-                #facc15 360deg
-            );
-            -webkit-mask:
-                linear-gradient(#000 0 0) content-box,
-                linear-gradient(#000 0 0);
-            -webkit-mask-composite: xor;
-            mask-composite: exclude;
-            animation: solarisNeonOrbit 4.2s linear infinite;
-            pointer-events: none;
-            z-index: 2;
-        }
-
-        .profile-glass-clear > * {
             position: relative;
             z-index: 3;
         }
@@ -284,7 +204,7 @@
             z-index: 100050;
             opacity: 0;
             pointer-events: none;
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 14px rgba(250, 204, 21, 0.32);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
             transition: opacity 0.22s ease, transform 0.22s ease;
         }
 
@@ -327,7 +247,6 @@
             border-radius: 50%;
             object-fit: cover;
             border: 2px solid #fde047;
-            box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
             flex-shrink: 0;
             cursor: pointer;
             background: #1a1206;
@@ -405,7 +324,6 @@
             font-size: 10px;
             font-weight: 900;
             white-space: nowrap;
-            box-shadow: 0 0 10px rgba(250, 204, 21, 0.25);
         }
 
         .view-section {
@@ -532,10 +450,7 @@
             background-size: 100% 100%;
             background-repeat: no-repeat;
             border: 1.5px solid rgba(254, 249, 195, 0.9);
-            box-shadow:
-                0 14px 26px rgba(120, 53, 15, 0.34),
-                0 0 18px rgba(250, 204, 21, 0.32),
-                inset 0 1px 2px rgba(255, 255, 255, 0.65);
+            box-shadow: 0 14px 26px rgba(120, 53, 15, 0.34);
         }
 
         .card-slot-box {
@@ -607,9 +522,6 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            box-shadow:
-                0 0 12px rgba(253, 224, 71, 0.65),
-                inset 0 1px 2px rgba(255, 255, 255, 0.35);
             z-index: 5;
             transition: transform 0.15s ease, background 0.2s ease;
         }
@@ -638,9 +550,7 @@
             letter-spacing: 0.35px;
             line-height: 1;
             text-align: center;
-            text-shadow:
-                0 1px 3px rgba(0, 0, 0, 0.9),
-                0 0 8px rgba(0, 0, 0, 0.75);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -781,30 +691,7 @@
             padding: 10px 6px;
             text-align: center;
             transition: transform 0.15s ease;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 10px rgba(250, 204, 21, 0.16);
-        }
-
-        .crew-card::after {
-            content: "";
-            position: absolute;
-            inset: -1.5px;
-            border-radius: inherit;
-            padding: 1.5px;
-            background: conic-gradient(
-                from var(--neon-angle),
-                transparent 0deg,
-                transparent 250deg,
-                rgba(250, 204, 21, 0.35) 290deg,
-                #fde047 335deg,
-                #facc15 360deg
-            );
-            -webkit-mask:
-                linear-gradient(#000 0 0) content-box,
-                linear-gradient(#000 0 0);
-            -webkit-mask-composite: xor;
-            mask-composite: exclude;
-            animation: solarisNeonOrbit 4.4s linear infinite;
-            pointer-events: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
         }
 
         .crew-card > * {
@@ -814,7 +701,6 @@
 
         .crew-card.unlocked.wallet-verified {
             border-color: rgba(253, 224, 71, 0.75);
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 14px rgba(250, 204, 21, 0.32);
         }
 
         .cyber-lock-badge {
@@ -824,7 +710,6 @@
             border-radius: 14px;
             background: linear-gradient(145deg, #1e293b, #0f172a);
             border: 1.5px solid #facc15;
-            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.35), inset 0 0 8px rgba(250, 204, 21, 0.25);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -891,7 +776,6 @@
             border-radius: 50%;
             background: var(--coin-img) center center / cover no-repeat;
             border: 1.5px solid #fef08a;
-            box-shadow: 0 3px 8px rgba(120, 53, 15, 0.45);
         }
 
         .crew-name {
@@ -925,7 +809,6 @@
             background: rgba(24, 18, 6, 0.86);
             color: #fef08a;
             cursor: pointer;
-            box-shadow: 0 0 8px rgba(250, 204, 21, 0.22);
         }
 
         .crew-buy-btn.wallet-locked {
@@ -983,7 +866,7 @@
             font-weight: 800;
             color: #fde68a;
             border: 1px solid rgba(250, 204, 21, 0.42);
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            transition: transform 0.15s ease;
         }
 
         .streak-pill.claimed {
@@ -994,7 +877,6 @@
 
         .streak-pill.next-day {
             border-color: #fde047;
-            box-shadow: 0 0 10px rgba(253, 224, 71, 0.45);
             color: #fef08a;
         }
 
@@ -1294,35 +1176,6 @@
             line-height: 1.5;
         }
 
-        .profile-center-head {
-            text-align: center;
-            padding: 16px 12px 18px;
-            border-radius: 22px;
-            margin-bottom: 12px;
-            color: #ffffff;
-        }
-
-        .profile-center-head > div {
-            color: #ffffff;
-            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
-        }
-
-        #profile-id-sub {
-            color: #fef08a !important;
-        }
-
-        .profile-big-avatar {
-            width: 84px;
-            height: 84px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 3px solid #fde047;
-            box-shadow: 0 0 18px rgba(250, 204, 21, 0.72);
-            margin-bottom: 8px;
-            cursor: pointer;
-            background: #1a1206;
-        }
-
         .lang-switch-wrap {
             display: flex;
             align-items: center;
@@ -1596,7 +1449,6 @@
         .dock-tab.active {
             background: rgba(250, 204, 21, 0.24);
             color: #fef08a;
-            box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
         }
 
         .modal-backdrop {
@@ -1923,12 +1775,6 @@
         </div>
 
         <div id="view-profile" class="view-section">
-            <div class="profile-center-head profile-glass-clear">
-                <img id="profile-big-avatar" src="./image_1be087b2.jpg" class="profile-big-avatar" alt="Profile" onclick="openProfilePhotoModal()" onerror="handleAvatarError(this)">
-                <div style="font-size:22px; font-weight:900;" id="profile-name-big">mohammad</div>
-                <div style="font-size:11px; color:#fde68a; margin-top:2px;" id="profile-id-sub">ID 1007321991</div>
-            </div>
-
             <div class="lang-switch-wrap solaris-glass-surface">
                 <div style="font-size:13px; font-weight:900; color:#fef08a;" id="lang-label">Language</div>
                 <div class="lang-dropdown-box">
@@ -2135,6 +1981,17 @@
             return wheelWeightedPool[0];
         }
 
+        function getTelegramPhotoUrl() {
+            const tgPhoto = window.Telegram?.WebApp?.initDataUnsafe?.user?.photo_url;
+            if (tgPhoto && String(tgPhoto).trim() && !String(tgPhoto).includes("dicebear.com")) {
+                return String(tgPhoto).trim();
+            }
+            if (state.photoUrl && String(state.photoUrl).trim() && !String(state.photoUrl).includes("dicebear.com")) {
+                return String(state.photoUrl).trim();
+            }
+            return "";
+        }
+
         function handleAvatarError(imgEl) {
             if (!imgEl) return;
             imgEl.dataset.fallbackApplied = "1";
@@ -2142,9 +1999,10 @@
         }
 
         function applyAvatarToElements(url) {
-            const cleanUrl = url && String(url).trim() ? String(url).trim() : "";
+            const tgPhoto = getTelegramPhotoUrl();
+            const cleanUrl = (tgPhoto || (url && String(url).trim()) || "");
             const finalSrc = cleanUrl && !cleanUrl.includes("dicebear.com") ? cleanUrl : COIN_IMAGE_URL;
-            ["top-avatar", "profile-big-avatar"].forEach(id => {
+            ["top-avatar"].forEach(id => {
                 const el = document.getElementById(id);
                 if (el && el.getAttribute("src") !== finalSrc) {
                     el.dataset.fallbackApplied = finalSrc === COIN_IMAGE_URL ? "1" : "0";
@@ -2155,13 +2013,11 @@
 
         function openProfilePhotoModal() {
             closeLanguageMenu();
-            const avatarSrc = (state.photoUrl && !String(state.photoUrl).includes("dicebear.com"))
-                ? state.photoUrl
-                : (document.getElementById("profile-big-avatar")?.src || COIN_IMAGE_URL);
+            const avatarSrc = getTelegramPhotoUrl() || document.getElementById("top-avatar")?.src || COIN_IMAGE_URL;
             document.getElementById("info-modal-title").innerText = state.userName || "Profile";
             document.getElementById("info-modal-body").innerHTML = `
                 <div style="text-align:center; padding:6px 0;">
-                    <img src="${avatarSrc}" alt="Profile Photo" onerror="handleAvatarError(this)" style="width:100%; max-width:300px; max-height:360px; object-fit:contain; border-radius:18px; border:2px solid #fde047; box-shadow:0 0 16px rgba(250,204,21,0.45); background:rgba(15,11,4,0.75);">
+                    <img src="${avatarSrc}" alt="Profile Photo" onerror="handleAvatarError(this)" style="width:100%; max-width:300px; max-height:360px; object-fit:contain; border-radius:18px; border:2px solid #fde047; background:rgba(15,11,4,0.75);">
                 </div>
             `;
             document.getElementById("info-modal").style.display = "flex";
@@ -2237,10 +2093,6 @@
         const twitterPost1Url = "https://x.com/void_R_walker/status/2125388317675970686?a=KU8fL8oLnLyhuv0PO7s&s=19";
         const twitterPost2Url = "https://x.com/void_R_walker/status/2125391906381205739?a=ExDtqXN5TlFEYYkInrM&s=19";
 
-        const externalBotUrls = {
-            mmix: "https://hub.mmix.io/points?referral_code=3DZ5RW3D"
-        };
-
         const MIN_HOLD_SLR = 5000;
         const MIN_WITHDRAW_SLR = 20000;
         const STORAGE_CAP_SLR = 10000;
@@ -2304,7 +2156,7 @@
             dailyCardTitle: "Daily Reward SLR",
             streakLabel: "Streak days",
             dailyClaimBtn: "Daily Reward",
-            communityHeading: "Community, X Tasks & Partner Project",
+            communityHeading: "Community, X Tasks & Recommended Bots",
             onchainHeading: "ON-CHAIN Holders (Connected Wallet)",
             onchainSub: "Verify wallet (0.1 TON), hold 5,000+ SLR & reach 20,000 SLR to unlock withdrawal.",
             earnBottomTitle: "📌 SLR Withdrawal & Hold Requirements",
@@ -2403,8 +2255,7 @@
                     placeholder: "https://x.com/your_username/status/..."
                 },
                 buy_slr: { title: "Buy SLR on STON.fi", desc: "Buy SLR on STON.fi and verify real on-chain hold (5,000+ SLR)", action: "Buy" },
-                invite_friends_task: { title: "Real Friend Invites", desc: "Unlocks only after a friend joins via your invite link", action: "Invite" },
-                mmix: { title: "MMIX", desc: "Open project via dedicated button and claim reward", action: "Open" }
+                invite_friends_task: { title: "Real Friend Invites", desc: "Unlocks only after a friend joins via your invite link", action: "Invite" }
             }
         };
 
@@ -2446,7 +2297,7 @@
                 dailyCardTitle: "Ежедневная награда SLR",
                 streakLabel: "Дней подряд",
                 dailyClaimBtn: "Ежедневный бонус",
-                communityHeading: "Сообщество, задания X и партнер",
+                communityHeading: "Сообщество и задания X",
                 onchainHeading: "ON-CHAIN холдеры (кошелек)",
                 onchainSub: "Проверка (0.1 TON), холд от 5 000 SLR и баланс от 20 000 SLR для вывода.",
                 earnBottomTitle: "📌 Условия холда и вывода SLR",
@@ -2536,7 +2387,7 @@
                 dailyCardTitle: "每日 SLR 奖励",
                 streakLabel: "连续签到天数",
                 dailyClaimBtn: "领取每日奖励",
-                communityHeading: "社区、X 任务与合作伙伴",
+                communityHeading: "社区与 X 任务",
                 onchainHeading: "链上持仓者 (已连接钱包)",
                 onchainSub: "需完成 0.1 TON 钱包验证、持仓 5,000+ SLR 且余额达 20,000 SLR 方可提现。",
                 earnBottomTitle: "📌 SLR 提现与持仓要求",
@@ -2626,7 +2477,7 @@
                 dailyCardTitle: "Tagesbelohnung SLR",
                 streakLabel: "Tage in Folge",
                 dailyClaimBtn: "Tagesbelohnung",
-                communityHeading: "Community, X-Aufgaben & Partner",
+                communityHeading: "Community & X-Aufgaben",
                 onchainHeading: "ON-CHAIN Halter (Verbundenes Wallet)",
                 onchainSub: "Wallet (0.1 TON) prüfen, 5.000+ SLR halten & 20.000 SLR Guthaben für Auszahlung.",
                 earnBottomTitle: "📌 SLR Auszahlungs- & Hold-Bedingungen",
@@ -2716,7 +2567,7 @@
                 dailyCardTitle: "दैनिक SLR इनाम",
                 streakLabel: "लगातार दिन",
                 dailyClaimBtn: "दैनिक इनाम",
-                communityHeading: "कम्युनिटी, X टास्क और पार्टनर",
+                communityHeading: "कम्युनिटी और X टास्क",
                 onchainHeading: "ON-CHAIN होल्डर्स (कनेक्टेड वॉलेट)",
                 onchainSub: "0.1 TON वॉलेट वेरिफिकेशन, 5,000+ SLR होल्ड और 20,000 SLR बैलेंस पर निकासी खुलेगी।",
                 earnBottomTitle: "📌 SLR निकासी और होल्ड नियम",
@@ -2807,7 +2658,7 @@
                 dailyCardTitle: "پاداش روزانه SLR",
                 streakLabel: "روز پشت سر هم",
                 dailyClaimBtn: "دریافت پاداش روزانه",
-                communityHeading: "تسک‌های توییتر (X)، کامیونیتی و MMIX",
+                communityHeading: "تسک‌های توییتر (X) و کامیونیتی",
                 onchainHeading: "هولدرهای ON-CHAIN (کیف‌پول متصل)",
                 onchainSub: "برای باز شدن برداشت باید تایید ولت (0.1 TON)، هولد حداقل 5,000 SLR و موجودی 20,000 SLR کامل شوند.",
                 earnBottomTitle: "📌 شرایط برداشت و هولد SLR",
@@ -2906,8 +2757,7 @@
                         placeholder: "لینک پست یا کامنت خود را اینجا پیست کنید (x.com/...)"
                     },
                     buy_slr: { title: "خرید SLR در استون فای", desc: "خرید SLR در استون فای و تایید هولد واقعی حداقل 5,000 تا در ولت", action: "خرید" },
-                    invite_friends_task: { title: "دعوت واقعی از دوستان", desc: "فقط پس از ورود دوست با لینک دعوت شما فعال و قابل دریافت است", action: "دعوت" },
-                    mmix: { title: "MMIX", desc: "ورود به پروژه از طریق دکمه اختصاصی و دریافت پاداش", action: "ورود" }
+                    invite_friends_task: { title: "دعوت واقعی از دوستان", desc: "فقط پس از ورود دوست با لینک دعوت شما فعال و قابل دریافت است", action: "دعوت" }
                 }
             }
         };
@@ -2917,8 +2767,7 @@
             { id: "x_engage_post_1", reward: 500, isXTask: true, targetUrl: twitterPost1Url },
             { id: "x_engage_post_2", reward: 500, isXTask: true, targetUrl: twitterPost2Url },
             { id: "buy_slr", reward: 500, isBuy: true },
-            { id: "invite_friends_task", reward: 300, requiresRef: true },
-            { id: "mmix", reward: 250, externalKey: "mmix" }
+            { id: "invite_friends_task", reward: 300, requiresRef: true }
         ];
 
         const holdTiers = [
@@ -3878,6 +3727,10 @@
                     state = { ...state, ...parsed };
                 } catch (e) {}
             }
+            const tgPhoto = window.Telegram?.WebApp?.initDataUnsafe?.user?.photo_url;
+            if (tgPhoto && String(tgPhoto).trim() && !String(tgPhoto).includes("dicebear.com")) {
+                state.photoUrl = String(tgPhoto).trim();
+            }
             const persistedCooldown = readPersistedSpinCooldownUntil();
             if (persistedCooldown > 0) state.spinCooldownUntil = persistedCooldown;
 
@@ -3894,6 +3747,7 @@
             if (!state.submittedXLinks || typeof state.submittedXLinks !== "object") state.submittedXLinks = {};
 
             state.completedTasks = (state.completedTasks || []).filter(id => {
+                if (id === "mmix") return false;
                 if (id === "buy_slr" && state.walletHold < MIN_HOLD_SLR) return false;
                 if ((id === "invite_friends_task" || id === "share_story") && state.refCount <= 0) return false;
                 return true;
@@ -4314,16 +4168,6 @@
                 saveState();
                 renderAll();
                 showTransientMessage(state.lang === "fa" ? `✅ +${formatNum(taskMeta.reward)} SLR اضافه شد.` : `✅ +${formatNum(taskMeta.reward)} SLR added.`);
-                return;
-            }
-
-            if (taskMeta.externalKey && externalBotUrls[taskMeta.externalKey]) {
-                openExternalUrl(externalBotUrls[taskMeta.externalKey]);
-                state.completedTasks.push(taskId);
-                state.balance += taskMeta.reward;
-                saveState();
-                renderAll();
-                showTransientMessage(state.lang === "fa" ? `✅ +${formatNum(taskMeta.reward)} SLR اضافه شد.` : `✅ +${formatNum(taskMeta.reward)} SLR added.`);
             }
         }
 
@@ -4726,8 +4570,6 @@
             document.getElementById("ref-earned-val").innerText = formatNum(state.refEarned) + " SLR";
             document.getElementById("ref-pending-val").innerText = formatNum(state.refPending) + " SLR";
 
-            document.getElementById("profile-name-big").innerText = state.userName;
-            document.getElementById("profile-id-sub").innerText = "ID " + state.telegramId;
             document.getElementById("lang-label").innerText = t("langLabel");
             document.getElementById("lbl-profile-inapp").innerText = t("cardInappSlr");
             document.getElementById("lbl-profile-wallet").innerText = t("cardWalletHold");
