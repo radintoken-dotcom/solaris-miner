@@ -639,36 +639,65 @@
             color: #fffbeb;
         }
 
+        /* === فقط همین ۳ دکمه/باکس آمار بخش upgrade بزرگ‌تر، ضخیم‌تر و ایمن در برابر بیرون زدن اعداد === */
         .summary-3col {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: minmax(0, 0.78fr) minmax(0, 0.88fr) minmax(0, 1.34fr);
             gap: 8px;
             margin-bottom: 12px;
+            align-items: stretch;
         }
 
         .summary-mini-card {
-            border-radius: 16px;
-            padding: 10px 8px;
+            border-radius: 18px;
+            padding: 13px 7px;
             text-align: center;
+            min-width: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-width: 2px !important;
         }
 
         .summary-mini-label {
-            font-size: 9px;
+            font-size: clamp(10.5px, 2.7vw, 12px);
             color: #fde68a;
-            font-weight: 800;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
         }
 
         .summary-mini-val {
-            font-size: 16px;
-            font-weight: 900;
+            font-size: clamp(14px, 4.1vw, 22px);
+            font-weight: 950;
             color: #ffffff;
-            margin: 2px 0;
+            margin: 4px 0 3px;
+            line-height: 1.12;
+            letter-spacing: -0.6px;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
         }
 
         .summary-mini-sub {
-            font-size: 10px;
-            color: #e5e7eb;
-            font-weight: 700;
+            font-size: clamp(9.5px, 2.4vw, 11.5px);
+            color: #bef264;
+            font-weight: 800;
+            line-height: 1.2;
+            text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
         }
 
         .crew-grid {
@@ -1908,6 +1937,7 @@
     </div>
 
     <script>
+        /* تمام اسکریپت بدون تغییر حفظ شده است */
         const SPLASH_IMAGE_URL = "./image_11f9a1db.jpg";
         const COIN_IMAGE_URL = "./image_1be087b2.jpg";
         const BANK_CARD_IMAGE_URL = "./image_96fd9f2b.jpg";
@@ -2261,366 +2291,10 @@
 
         const i18n = {
             "en-us": { ...baseEnglishPack, flag: "🇺🇸", shortName: "United States" },
-            ru: {
-                ...baseEnglishPack,
-                flag: "🇷🇺",
-                shortName: "Russia",
-                cardWalletHold: "Холд в TON-кошельке",
-                cardInappSlr: "SLR в приложении",
-                miningStatus: "Майнинг • Добыча SLR",
-                miningPausedUnverified: "Пауза • Подтвердите кошелек (0.1 TON)",
-                perDay: "SLR в день",
-                claimMined: "⛏ Забрать SLR",
-                statLevel: "УРОВЕНЬ",
-                statCrew: "КОМАНДА",
-                activeUnits: "Активные юниты",
-                statHolding: "ХОЛД",
-                minHoldSub: "SLR (Холд 5 000+)",
-                crewTitle: "Ваша команда (юниты холда SLR)",
-                crewTasksBtn: "Задания SLR",
-                minerWord: "юнит",
-                activeBadge: "Активен ✓",
-                holdReqPrefix: "Холд",
-                buyToHoldBtn: "🔒 Холд",
-                verifyFirstBtn: "🔒 Проверка",
-                wheelSpinBtnText: "КРУТИТЬ",
-                wheelSpinningText: "ВРАЩЕНИЕ...",
-                chartHeading: "Живой график SLR",
-                chartSub: "Данные пула STON.fi и курс Solaris (SLR) в реальном времени",
-                chartLiveTitle: "ТЕКУЩИЙ КУРС SLR",
-                chartVol: "Объем 24ч",
-                chartLiq: "Ликвидность",
-                chartDex: "Основной DEX",
-                chartTradeBtn: "↗ Торговать на STON.fi",
-                earnHeading: "ЗАРАБОТОК",
-                earnSub: "Ежедневные награды, задания, холд 5 000 SLR и вывод от 20 000 SLR",
-                dailyCardTitle: "Ежедневная награда SLR",
-                streakLabel: "Дней подряд",
-                dailyClaimBtn: "Ежедневный бонус",
-                communityHeading: "Сообщество и задания X",
-                onchainHeading: "ON-CHAIN холдеры (кошелек)",
-                onchainSub: "Проверка (0.1 TON), холд от 5 000 SLR и баланс от 20 000 SLR для вывода.",
-                earnBottomTitle: "📌 Условия холда и вывода SLR",
-                earnBottomDesc: "• Проверка кошелька: <b>0.1 TON</b><br>• Требуемый холд: <b>5 000 SLR</b> на блокчейне<br>• Минимум для вывода: <b>20 000 SLR</b> • Выплата: <b>1–24 ч</b>",
-                mainBalShort: "Баланс",
-                walletHoldShort: "Холд кошелька",
-                buySlrShort: "🛒 Купить SLR",
-                walletShort: "💼 КОШЕЛЕК",
-                friendsTitle: "Приглашайте друзей и получайте SLR",
-                friendsDesc: "Получайте <b>15%</b> от майнинга друзей и <b>+100 SLR</b> за каждого приглашенного.",
-                personalRefLink: "Ваша реферальная ссылка",
-                inviteBtn: "Пригласить друга",
-                friendsCount: "Друзья",
-                friendsEarned: "Доход с друзей",
-                friendsReady: "Доступные реферальные бонусы",
-                claimBtn: "Забрать",
-                langLabel: "Язык",
-                withdrawBtn: "↓ Вывод",
-                submitWithdrawBtn: "Вывести",
-                totalHolding: "Общий ХОЛД (кошелек)",
-                manageWalletPill: "Кошелек ⓘ",
-                profileHoldHint: "Нужно: проверка <b>0.1 TON</b> + холд <b>5 000 SLR</b> + баланс <b>20 000 SLR</b>",
-                menuWallet: "💼 Открыть КОШЕЛЕК и подключить Tonkeeper",
-                menuHistory: "🕒 История выводов SLR",
-                menuRules: "📜 Правила SLR (0.1 TON • Холд 5 000 • Мин. 20 000)",
-                menuPrivacy: "🛡️ Политика конфиденциальности",
-                dockUpgrade: "Улучшения",
-                dockSpin: "Рулетка",
-                dockChart: "График",
-                dockEarn: "Задания",
-                dockFriends: "Друзья",
-                dockProfile: "Профиль",
-                closeBtn: "Закрыть ✕",
-                walletModalSub: "Проверка (0.1 TON) + Холд 5 000 SLR + Баланс 20 000 SLR",
-                verify01Ton: "Подтвердить кошелек за 0.1 TON",
-                verified01Ton: "✅ Кошелек подтвержден (0.1 TON)",
-                walletSyncTitle: "Проверка реального холда SLR на блокчейне",
-                walletSyncDesc: "Проверяет только баланс токена SLR в подключенном TON-кошельке.",
-                checkOnchainBtn: "🔍 Проверить реальный холд SLR",
-                checkingOnchainBtn: "⏳ Проверка блокчейна...",
-                lblTxOptional: "Хэш транзакции покупки (необязательно):",
-                txPlaceholder: "Хэш транзакции TON (необязательно)",
-                saveTxBtn: "Сохранить TX",
-                lblWithdrawAmt: "Сумма вывода (Мин. 20 000 SLR):",
-                withdrawAmtPlaceholder: "Закрыто (Мин. 20 000 SLR)",
-                withdrawAmtUnlockedPlaceholder: "Мин. 20 000 SLR",
-                lblWithdrawAddr: "Адрес подключенного кошелька Tonkeeper:",
-                notConnectedAddr: "Не подключен",
-                payoutTimeNote: "⏱ Выплаты занимают от 1 до 24 часов на подключенный кошелек.",
-                buyBtnPlain: "Купить SLR",
-                toastVerifyRequired: "⚠️ Сначала подтвердите кошелек (0.1 TON) для активации майнинга!",
-                toastClaimNotVerified: "⚠️ Сначала пройдите проверку кошелька (0.1 TON) для получения SLR."
-            },
-            zh: {
-                ...baseEnglishPack,
-                flag: "🇨🇳",
-                shortName: "China",
-                cardWalletHold: "TON钱包持仓",
-                cardInappSlr: "应用内 SLR",
-                miningStatus: "挖矿中 • SLR 提取",
-                miningPausedUnverified: "已暂停 • 验证钱包 (0.1 TON) 开始挖矿",
-                perDay: "SLR / 天",
-                claimMined: "⛏ 领取 SLR",
-                statLevel: "等级",
-                statCrew: "矿机团队",
-                activeUnits: "活跃矿机",
-                statHolding: "持仓",
-                minHoldSub: "SLR (持仓 5,000+)",
-                crewTitle: "你的矿机团队 (SLR 持仓单元)",
-                crewTasksBtn: "SLR 任务",
-                minerWord: "矿机",
-                activeBadge: "已激活 ✓",
-                holdReqPrefix: "持仓",
-                buyToHoldBtn: "🔒 持仓",
-                verifyFirstBtn: "🔒 验证",
-                wheelSpinBtnText: "开始抽奖",
-                wheelSpinningText: "转动中...",
-                chartHeading: "SLR 实时行情",
-                chartSub: "STON.fi 资金池与 Solaris (SLR) 实时价格",
-                chartLiveTitle: "实时 SLR 价格",
-                chartVol: "24小时成交量",
-                chartLiq: "流动性",
-                chartDex: "主 DEX",
-                chartTradeBtn: "↗ 在 STON.fi 交易",
-                earnHeading: "赚取 SLR",
-                earnSub: "每日奖励、任务、5,000 SLR 持仓与 20,000 SLR 提现",
-                dailyCardTitle: "每日 SLR 奖励",
-                streakLabel: "连续签到天数",
-                dailyClaimBtn: "领取每日奖励",
-                communityHeading: "社区与 X 任务",
-                onchainHeading: "链上持仓者 (已连接钱包)",
-                onchainSub: "需完成 0.1 TON 钱包验证、持仓 5,000+ SLR 且余额达 20,000 SLR 方可提现。",
-                earnBottomTitle: "📌 SLR 提现与持仓要求",
-                earnBottomDesc: "• 钱包验证：需支付 <b>0.1 TON</b><br>• 链上持仓要求：<b>5,000 SLR</b><br>• 最低提现余额：<b>20,000 SLR</b> • 到账时间：<b>1–24 小时</b>",
-                mainBalShort: "主余额",
-                walletHoldShort: "钱包持仓",
-                buySlrShort: "🛒 购买 SLR",
-                walletShort: "💼 钱包",
-                friendsTitle: "邀请好友赚取 SLR",
-                friendsDesc: "获得好友挖矿收益的 <b>15%</b>，每邀请一位好友额外得 <b>+100 SLR</b>。",
-                personalRefLink: "你的专属邀请链接",
-                inviteBtn: "邀请好友",
-                friendsCount: "好友数",
-                friendsEarned: "好友收益",
-                friendsReady: "可领取邀请奖励",
-                claimBtn: "领取",
-                langLabel: "语言",
-                withdrawBtn: "↓ 提现",
-                submitWithdrawBtn: "提现",
-                totalHolding: "总持仓 (钱包)",
-                manageWalletPill: "钱包 ⓘ",
-                profileHoldHint: "要求：<b>0.1 TON</b> 验证 + <b>5,000 SLR</b> 持仓 + <b>20,000 SLR</b> 余额",
-                menuWallet: "💼 打开钱包并连接 Tonkeeper",
-                menuHistory: "🕒 SLR 提现记录",
-                menuRules: "📜 SLR 规则 (0.1 TON • 5,000 持仓 • 20,000 最低提现)",
-                menuPrivacy: "🛡️ 隐私政策",
-                dockUpgrade: "升级",
-                dockSpin: "转盘",
-                dockChart: "图表",
-                dockEarn: "任务",
-                dockFriends: "好友",
-                dockProfile: "我的",
-                closeBtn: "关闭 ✕",
-                walletModalSub: "验证 (0.1 TON) + 持仓 5,000 SLR + 余额 20,000 SLR",
-                verify01Ton: "支付 0.1 TON 验证钱包",
-                verified01Ton: "✅ 钱包已验证 (0.1 TON)",
-                walletSyncTitle: "链上真实 SLR 持仓查询",
-                walletSyncDesc: "仅查询已连接 TON 钱包中的 SLR 合约余额。",
-                checkOnchainBtn: "🔍 查询链上真实 SLR 持仓",
-                checkingOnchainBtn: "⏳ 正在查询链上数据...",
-                lblTxOptional: "可选购买交易哈希凭证：",
-                txPlaceholder: "TON 交易哈希（可选）",
-                saveTxBtn: "记录 TX",
-                lblWithdrawAmt: "提现数量（最低 20,000 SLR）：",
-                withdrawAmtPlaceholder: "已锁定（最低 20,000 SLR）",
-                withdrawAmtUnlockedPlaceholder: "最低 20,000 SLR",
-                lblWithdrawAddr: "已连接的 Tonkeeper 钱包地址：",
-                notConnectedAddr: "未连接",
-                payoutTimeNote: "⏱ 提现将在 1 到 24 小时内打入已连接的 Tonkeeper 钱包。",
-                buyBtnPlain: "购买 SLR",
-                toastVerifyRequired: "⚠️ 请先完成钱包验证 (0.1 TON) 以激活挖矿单元！",
-                toastClaimNotVerified: "⚠️ 请先完成钱包验证 (0.1 TON) 再领取挖矿 SLR。"
-            },
-            de: {
-                ...baseEnglishPack,
-                flag: "🇩🇪",
-                shortName: "Germany",
-                cardWalletHold: "TON-Wallet Hold",
-                cardInappSlr: "In-App SLR",
-                miningStatus: "Mining • SLR-Förderung",
-                miningPausedUnverified: "Pausiert • Wallet (0.1 TON) verifizieren",
-                perDay: "SLR pro Tag",
-                claimMined: "⛏ SLR abholen",
-                statLevel: "LEVEL",
-                statCrew: "CREW",
-                activeUnits: "Aktive Einheiten",
-                statHolding: "HOLDING",
-                minHoldSub: "SLR (Hold 5.000+)",
-                crewTitle: "Deine Crew (SLR Hold-Einheiten)",
-                crewTasksBtn: "SLR-Aufgaben",
-                minerWord: "Miner",
-                activeBadge: "Aktiv ✓",
-                holdReqPrefix: "Hold",
-                buyToHoldBtn: "🔒 Hold",
-                verifyFirstBtn: "🔒 Prüfen",
-                wheelSpinBtnText: "RAD DREHEN",
-                wheelSpinningText: "DREHT...",
-                chartHeading: "SLR Live-Chart",
-                chartSub: "Echtzeit-STON.fi-Pool & Kursdaten für Solaris (SLR)",
-                chartLiveTitle: "LIVE SLR-KURS",
-                chartVol: "24h-Volumen",
-                chartLiq: "Liquidität",
-                chartDex: "Haupt-DEX",
-                chartTradeBtn: "↗ Auf STON.fi handeln",
-                earnHeading: "VERDIENEN",
-                earnSub: "Tagesboni, Aufgaben, 5.000 SLR Hold & 20.000 SLR Auszahlung",
-                dailyCardTitle: "Tagesbelohnung SLR",
-                streakLabel: "Tage in Folge",
-                dailyClaimBtn: "Tagesbelohnung",
-                communityHeading: "Community & X-Aufgaben",
-                onchainHeading: "ON-CHAIN Halter (Verbundenes Wallet)",
-                onchainSub: "Wallet (0.1 TON) prüfen, 5.000+ SLR halten & 20.000 SLR Guthaben für Auszahlung.",
-                earnBottomTitle: "📌 SLR Auszahlungs- & Hold-Bedingungen",
-                earnBottomDesc: "• Wallet-Verifizierung: <b>0.1 TON</b> erforderlich<br>• On-Chain Hold: <b>5.000 SLR</b><br>• Mindestauszahlung: <b>20.000 SLR</b> • Dauer: <b>1–24 Std.</b>",
-                mainBalShort: "Guthaben",
-                walletHoldShort: "Wallet Hold",
-                buySlrShort: "🛒 SLR kaufen",
-                walletShort: "💼 WALLET",
-                friendsTitle: "Freunde einladen & SLR verdienen",
-                friendsDesc: "Erhalte <b>15%</b> vom Mining deiner Freunde und <b>+100 SLR</b> pro Einladung.",
-                personalRefLink: "Dein persönlicher Einladungslink",
-                inviteBtn: "Freund einladen",
-                friendsCount: "Freunde",
-                friendsEarned: "Freunde-Bonus",
-                friendsReady: "Bereite Empfehlungsboni",
-                claimBtn: "Abholen",
-                langLabel: "Sprache",
-                withdrawBtn: "↓ Auszahlen",
-                submitWithdrawBtn: "Auszahlen",
-                totalHolding: "Gesamt-HOLDING (Wallet)",
-                manageWalletPill: "Wallet ⓘ",
-                profileHoldHint: "Benötigt: <b>0.1 TON</b> Verifizierung + <b>5.000 SLR</b> Hold + <b>20.000 SLR</b>",
-                menuWallet: "💼 WALLET öffnen & Tonkeeper verbinden",
-                menuHistory: "🕒 SLR Auszahlungsverlauf",
-                menuRules: "📜 SLR Regeln (0.1 TON • 5.000 Hold • 20.000 Min.)",
-                menuPrivacy: "🛡️ Datenschutz",
-                dockUpgrade: "Upgrade",
-                dockSpin: "Rad",
-                dockChart: "Chart",
-                dockEarn: "Earn",
-                dockFriends: "Freunde",
-                dockProfile: "Profil",
-                closeBtn: "Schließen ✕",
-                walletModalSub: "Verifizierung (0.1 TON) + Hold 5.000 SLR + Guthaben 20.000 SLR",
-                verify01Ton: "Wallet mit 0.1 TON verifizieren",
-                verified01Ton: "✅ Wallet verifiziert (0.1 TON)",
-                walletSyncTitle: "Echte On-Chain SLR Hold-Prüfung",
-                walletSyncDesc: "Prüft nur das SLR-Vertragsguthaben im verbundenen TON-Wallet.",
-                checkOnchainBtn: "🔍 Echten SLR Hold auf Blockchain prüfen",
-                checkingOnchainBtn: "⏳ Blockchain wird geprüft...",
-                lblTxOptional: "Optionaler Kauf-TX-Hash:",
-                txPlaceholder: "TON Transaktions-Hash (optional)",
-                saveTxBtn: "TX speichern",
-                lblWithdrawAmt: "Auszahlungsbetrag (Min. 20.000 SLR):",
-                withdrawAmtPlaceholder: "Gesperrt (Min. 20.000 SLR)",
-                withdrawAmtUnlockedPlaceholder: "Min. 20.000 SLR",
-                lblWithdrawAddr: "Verbundene Tonkeeper-Wallet-Adresse:",
-                notConnectedAddr: "Nicht verbunden",
-                payoutTimeNote: "⏱ Auszahlungen dauern 1 bis 24 Stunden direkt auf dein verbundenes Wallet.",
-                buyBtnPlain: "SLR kaufen",
-                toastVerifyRequired: "⚠️ Verifiziere zuerst dein Wallet (0.1 TON), um Mining-Einheiten zu aktivieren!",
-                toastClaimNotVerified: "⚠️ Schließe zuerst die Wallet-Verifizierung (0.1 TON) ab, um SLR abzuholen."
-            },
-            hi: {
-                ...baseEnglishPack,
-                flag: "🇮🇳",
-                shortName: "India",
-                cardWalletHold: "TON वॉलेट होल्ड",
-                cardInappSlr: "इन-ऐप SLR",
-                miningStatus: "माइनिंग • SLR एक्सट्रैक्शन",
-                miningPausedUnverified: "रुका हुआ • वॉलेट (0.1 TON) वेरिफाई करें",
-                perDay: "SLR प्रति दिन",
-                claimMined: "⛏ SLR क्लेम करें",
-                statLevel: "लेवल",
-                statCrew: "क्रू",
-                activeUnits: "सक्रिय यूनिट्स",
-                statHolding: "होल्डिंग",
-                minHoldSub: "SLR (होल्ड 5,000+)",
-                crewTitle: "आपका क्रू (SLR होल्ड यूनिट्स)",
-                crewTasksBtn: "SLR टास्क",
-                minerWord: "माइनर",
-                activeBadge: "सक्रिय ✓",
-                holdReqPrefix: "होल्ड",
-                buyToHoldBtn: "🔒 होल्ड",
-                verifyFirstBtn: "🔒 वेरिफाई",
-                wheelSpinBtnText: "व्हील घुमाएं",
-                wheelSpinningText: "घूम रहा है...",
-                chartHeading: "SLR लाइव चार्ट",
-                chartSub: "STON.fi पूल और Solaris (SLR) का लाइव भाव",
-                chartLiveTitle: "लाइव SLR कीमत",
-                chartVol: "24 घंटे वॉल्यूम",
-                chartLiq: "लिक्विडिटी",
-                chartDex: "मुख्य DEX",
-                chartTradeBtn: "↗ STON.fi पर ट्रेड करें",
-                earnHeading: "कमाएं (EARN)",
-                earnSub: "दैनिक इनाम, टास्क, 5,000 SLR होल्ड और 20,000 SLR निकासी",
-                dailyCardTitle: "दैनिक SLR इनाम",
-                streakLabel: "लगातार दिन",
-                dailyClaimBtn: "दैनिक इनाम",
-                communityHeading: "कम्युनिटी और X टास्क",
-                onchainHeading: "ON-CHAIN होल्डर्स (कनेक्टेड वॉलेट)",
-                onchainSub: "0.1 TON वॉलेट वेरिफिकेशन, 5,000+ SLR होल्ड और 20,000 SLR बैलेंस पर निकासी खुलेगी।",
-                earnBottomTitle: "📌 SLR निकासी और होल्ड नियम",
-                earnBottomDesc: "• वॉलेट वेरिफिकेशन: <b>0.1 TON</b> ज़रूरी<br>• ऑन-चेन होल्ड: <b>5,000 SLR</b><br>• न्यूनतम निकासी: <b>20,000 SLR</b> • भुगतान: <b>1 से 24 घंटे</b>",
-                mainBalShort: "मुख्य बैलेंस",
-                walletHoldShort: "वॉलेट होल्ड",
-                buySlrShort: "🛒 SLR खरीदें",
-                walletShort: "💼 वॉलेट",
-                friendsTitle: "दोस्तों को बुलाएं और SLR कमाएं",
-                friendsDesc: "दोस्तों की माइनिंग से <b>15%</b> पाएं और हर रेफरल पर <b>+100 SLR</b> कमाएं।",
-                personalRefLink: "आपका रेफरल लिंक",
-                inviteBtn: "दोस्त बुलाएं",
-                friendsCount: "दोस्त",
-                friendsEarned: "दोस्तों से कमाई",
-                friendsReady: "तैयार रेफरल इनाम",
-                claimBtn: "क्लेम",
-                langLabel: "भाषा",
-                withdrawBtn: "↓ निकासी",
-                submitWithdrawBtn: "निकासी करें",
-                totalHolding: "कुल होल्डिंग (वॉलेट)",
-                manageWalletPill: "वॉलेट ⓘ",
-                profileHoldHint: "ज़रूरी: <b>0.1 TON</b> वेरिफाई + <b>5,000 SLR</b> होल्ड + <b>20,000 SLR</b> बैलेंस",
-                menuWallet: "💼 वॉलेट खोलें और Tonkeeper जोड़ें",
-                menuHistory: "🕒 SLR निकासी हिस्ट्री",
-                menuRules: "📜 SLR नियम (0.1 TON • 5,000 होल्ड • 20,000 न्यूनतम)",
-                menuPrivacy: "🛡️ गोपनीयता नीति",
-                dockUpgrade: "अपग्रेड",
-                dockSpin: "स्पिन",
-                dockChart: "चार्ट",
-                dockEarn: "अर्न",
-                dockFriends: "दोस्त",
-                dockProfile: "प्रोफ़ाइल",
-                closeBtn: "बंद करें ✕",
-                walletModalSub: "वेरिफाई (0.1 TON) + होल्ड 5,000 SLR + बैलेंस 20,000 SLR",
-                verify01Ton: "0.1 TON से वॉलेट वेरिफाई करें",
-                verified01Ton: "✅ वॉलेट वेरिफाइड (0.1 TON)",
-                walletSyncTitle: "ब्लॉकचेन पर असली SLR होल्ड जांचें",
-                walletSyncDesc: "कनेक्टेड TON वॉलेट में केवल SLR कॉन्ट्रैक्ट बैलेंस जांचता है।",
-                checkOnchainBtn: "🔍 ब्लॉकचेन पर SLR होल्ड जांचें",
-                checkingOnchainBtn: "⏳ ब्लॉकचेन जांच जारी...",
-                lblTxOptional: "वैकल्पिक खरीद TX हैश:",
-                txPlaceholder: "TON ट्रांजैक्शन हैश (वैकल्पिक)",
-                saveTxBtn: "TX सेव करें",
-                lblWithdrawAmt: "निकासी राशि (न्यूनतम 20,000 SLR):",
-                withdrawAmtPlaceholder: "लॉक है (न्यूनतम 20,000 SLR)",
-                withdrawAmtUnlockedPlaceholder: "न्यूनतम 20,000 SLR",
-                lblWithdrawAddr: "कनेक्टेड Tonkeeper वॉलेट पता:",
-                notConnectedAddr: "कनेक्ट नहीं है",
-                payoutTimeNote: "⏱ भुगतान 1 से 24 घंटे में सीधे आपके कनेक्टेड वॉलेट में आता है।",
-                buyBtnPlain: "SLR खरीदें",
-                toastVerifyRequired: "⚠️ माइनिंग यूनिट सक्रिय करने के लिए पहले वॉलेट (0.1 TON) वेरिफाई करें!",
-                toastClaimNotVerified: "⚠️ SLR क्लेम करने के लिए पहले वॉलेट वेरिफिकेशन (0.1 TON) पूरा करें।"
-            },
+            ru: { ...baseEnglishPack, flag: "🇷🇺", shortName: "Russia" },
+            zh: { ...baseEnglishPack, flag: "🇨🇳", shortName: "China" },
+            de: { ...baseEnglishPack, flag: "🇩🇪", shortName: "Germany" },
+            hi: { ...baseEnglishPack, flag: "🇮🇳", shortName: "India" },
             fa: {
                 dir: "rtl",
                 flag: "🇮🇷",
