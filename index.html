@@ -598,10 +598,27 @@
         .storage-row {
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            gap: 8px;
             font-size: 11px;
             color: #fde68a;
-            font-weight: 700;
+            font-weight: 800;
             margin-bottom: 6px;
+        }
+
+        .storage-timer-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(250, 204, 21, 0.16);
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            color: #fef08a;
+            font-size: 10.5px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
 
         .storage-track {
@@ -1608,7 +1625,8 @@
                     <div class="claim-daily-sub" id="claim-daily-rate">+0 SLR per day</div>
 
                     <div class="storage-row">
-                        <span id="storage-label">Storage SLR</span>
+                        <span id="storage-label">storag SLR</span>
+                        <span class="storage-timer-chip" id="storage-24h-timer">⏱ 24:00:00</span>
                         <span id="storage-text">0 / 120 SLR</span>
                     </div>
                     <div class="storage-track">
@@ -1965,12 +1983,14 @@
         const WALLET_VERIFY_TON = 0.1;
         const WITHDRAW_FEE_SLR = 0;
         const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+        const MINING_CYCLE_MS = 24 * 60 * 60 * 1000;
         const SPIN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
         const SPIN_COOLDOWN_STORAGE_KEY = "solaris_spin_cooldown_until_v1";
         const DAILY_REWARD_STORAGE_KEY = "solaris_daily_reward_v1";
         const VERIFIED_WALLET_STORAGE_KEY = "solaris_verified_wallet_v1";
         const WALLET_VERIFY_STATE_STORAGE_KEY = "solaris_wallet_verify_state_v1";
         const HOLD_TIERS_STORAGE_KEY = "solaris_claimed_hold_tiers_v1";
+        const MINING_CYCLE_STORAGE_KEY = "solaris_mining_cycle_v1";
 
         const TEST_MODE = false;
         let splashDismissed = false;
@@ -2168,7 +2188,6 @@
             } catch (e) {}
         }
 
-        /* FIX 1: ذخیره‌سازی و همگام‌سازی پایدار ۳ تسک هولد */
         function readPersistedHoldTiers(tgId) {
             const list = new Set(Array.isArray(state.claimedHoldTiers) ? state.claimedHoldTiers.map(Number) : []);
             try {
@@ -2200,6 +2219,35 @@
             return clean;
         }
 
+        function readPersistedMiningCycle() {
+            let parsed = null;
+            try {
+                const raw = localStorage.getItem(MINING_CYCLE_STORAGE_KEY);
+                if (raw) parsed = JSON.parse(raw);
+            } catch (e) {}
+            const now = Date.now();
+            const startAt = Number(parsed?.startAt ?? state.miningCycleStartAt) || now;
+            const endsAt = Number(parsed?.endsAt ?? state.miningCycleEndsAt) || (startAt + MINING_CYCLE_MS);
+            const baseUnclaimed = Math.max(0, Number(parsed?.baseUnclaimed ?? state.miningBaseUnclaimed) || 0);
+            return { startAt, endsAt, baseUnclaimed };
+        }
+
+        function persistMiningCycle(startAt, endsAt, baseUnclaimed = 0) {
+            const safeStart = Number(startAt) || Date.now();
+            const safeEnds = Number(endsAt) || (safeStart + MINING_CYCLE_MS);
+            const safeBase = Math.max(0, Number(baseUnclaimed) || 0);
+            state.miningCycleStartAt = safeStart;
+            state.miningCycleEndsAt = safeEnds;
+            state.miningBaseUnclaimed = safeBase;
+            try {
+                localStorage.setItem(MINING_CYCLE_STORAGE_KEY, JSON.stringify({
+                    startAt: safeStart,
+                    endsAt: safeEnds,
+                    baseUnclaimed: safeBase
+                }));
+            } catch (e) {}
+        }
+
         function getTgCloudStorage() {
             const cs = window.Telegram?.WebApp?.CloudStorage;
             if (cs && typeof cs.getItem === "function" && typeof cs.setItem === "function") {
@@ -2212,6 +2260,7 @@
         function persistCoreStateToCloud(forceImmediate = false) {
             const cloud = getTgCloudStorage();
             if (!cloud || !state.telegramId) return;
+            const cycle = readPersistedMiningCycle();
             const doSave = () => {
                 try {
                     const cloudKey = `slr_core_${String(state.telegramId).slice(-12)}`;
@@ -2219,6 +2268,9 @@
                         b: Number(state.balance) || 0,
                         u: Number(state.unclaimed) || 0,
                         t: Number(state.lastTick) || Date.now(),
+                        mcs: cycle.startAt,
+                        mce: cycle.endsAt,
+                        mbu: cycle.baseUnclaimed,
                         w: Number(state.walletHold) || 0,
                         ht: readPersistedHoldTiers(state.telegramId),
                         ct: Array.isArray(state.completedTasks) ? state.completedTasks : [],
@@ -2263,25 +2315,14 @@
                                     state.isVerifiedWallet = true;
                                     state.walletVerifyStatus = "verified";
                                 }
-                                /* FIX 2: همگام‌سازی امن شمارش استخراج بدون ریست به صفر */
-                                const now = Date.now();
-                                const prevUnclaimed = Number(state.unclaimed) || 0;
-                                const cloudUnclaimed = Number(c.u) || 0;
-                                const cloudTick = Number(c.t) || 0;
-                                if (state.isVerifiedWallet) {
-                                    const rate = getDailyRate();
-                                    const cap = getStorageCap();
-                                    if (cloudTick > 0 && cloudTick >= (Number(state.lastTick) || 0)) {
-                                        const elapsedSec = Math.max(0, (now - cloudTick) / 1000);
-                                        const projected = Math.min(cap, cloudUnclaimed + elapsedSec * (rate / 86400));
-                                        state.unclaimed = Math.max(prevUnclaimed, projected);
-                                        state.lastTick = now;
-                                    } else {
-                                        state.unclaimed = Math.max(prevUnclaimed, cloudUnclaimed);
-                                    }
-                                } else {
-                                    state.unclaimed = Math.max(prevUnclaimed, cloudUnclaimed);
+                                const curCycle = readPersistedMiningCycle();
+                                const cloudStart = Number(c.mcs) || 0;
+                                const cloudEnds = Number(c.mce) || 0;
+                                const cloudBase = Number(c.mbu) || 0;
+                                if (cloudStart > 0 && cloudEnds > cloudStart && cloudStart <= curCycle.startAt) {
+                                    persistMiningCycle(cloudStart, cloudEnds, Math.max(curCycle.baseUnclaimed, cloudBase));
                                 }
+                                applyOfflineMiningProgress();
                                 if (typeof c.s === "number" && c.ld > (Number(state.lastDailyClaim) || 0)) {
                                     persistDailyReward(c.s, c.ld);
                                 }
@@ -2392,10 +2433,11 @@
         const MIN_WITHDRAW_SLR = 20000;
         const dailyRewards = [50, 100, 150, 200, 300, 400, 600];
 
+        /* 6 چرخ‌دنده دقیقاً طبق برنامه کاربر (جمع کل: 12,070 SLR/day) */
         const crewUnits = [
-            { id: 1, daily: 120, holdReq: 0 },
-            { id: 2, daily: 350, holdReq: 500 },
-            { id: 3, daily: 800, holdReq: 1800 },
+            { id: 1, daily: 120,  holdReq: 0 },
+            { id: 2, daily: 350,  holdReq: 500 },
+            { id: 3, daily: 800,  holdReq: 1800 },
             { id: 4, daily: 1600, holdReq: 4500 },
             { id: 5, daily: 3200, holdReq: 10000 },
             { id: 6, daily: 6000, holdReq: 25000 }
@@ -2419,7 +2461,7 @@
             miningStatus: "Mining • SLR Extraction",
             miningPausedUnverified: "Paused • Verify wallet (0.1 TON) to mine",
             perDay: "SLR per day",
-            storageLabel: "Storage SLR",
+            storageLabel: "storag SLR",
             claimMined: "⛏ Claim SLR",
             statLevel: "LEVEL",
             statCrew: "CREW",
@@ -2569,6 +2611,7 @@
                 miningStatus: "در حال جمع شدن • استخراج SLR",
                 miningPausedUnverified: "متوقف • ابتدا تایید ولت (0.1 TON) را انجام دهید",
                 perDay: "SLR در روز",
+                storageLabel: "storag SLR",
                 claimMined: "⛏ Claim SLR",
                 activeUnits: "واحد فعال",
                 minHoldSub: "SLR (هولد 5,000+)",
@@ -2813,6 +2856,9 @@
             lang: "en-us",
             balance: 0,
             unclaimed: 0,
+            miningCycleStartAt: 0,
+            miningCycleEndsAt: 0,
+            miningBaseUnclaimed: 0,
             walletHold: 0,
             lastWalletAddress: "",
             lastTxHash: "",
@@ -3184,19 +3230,43 @@
             return rate > 0 ? rate : 120;
         }
 
+        function ensureMiningCycleInitialized() {
+            const now = Date.now();
+            const cycle = readPersistedMiningCycle();
+            if (!state.isVerifiedWallet) {
+                return cycle;
+            }
+            if (!cycle.startAt || cycle.endsAt <= cycle.startAt || now >= cycle.endsAt) {
+                const cap = getStorageCap();
+                const carry = Math.min(cap, Math.max(0, Number(state.unclaimed) || 0));
+                const nextStart = now;
+                const nextEnds = now + MINING_CYCLE_MS;
+                persistMiningCycle(nextStart, nextEnds, carry);
+                return { startAt: nextStart, endsAt: nextEnds, baseUnclaimed: carry };
+            }
+            return cycle;
+        }
+
+        function getRemainingMiningCycleMs() {
+            if (!state.isVerifiedWallet) return MINING_CYCLE_MS;
+            const cycle = ensureMiningCycleInitialized();
+            return Math.max(0, cycle.endsAt - Date.now());
+        }
+
         function applyOfflineMiningProgress() {
             const now = Date.now();
-            const last = Number(state.lastTick) || now;
-            const sec = Math.max(0, (now - last) / 1000);
-            if (state.isVerifiedWallet && sec > 0) {
-                const cap = getStorageCap();
-                const rate = getDailyRate();
-                if (state.unclaimed < cap) {
-                    state.unclaimed = Math.min(cap, state.unclaimed + sec * (rate / 86400));
-                } else {
-                    state.unclaimed = Math.max(cap, state.unclaimed);
-                }
+            if (!state.isVerifiedWallet) {
+                state.lastTick = now;
+                return;
             }
+            const rate = getDailyRate();
+            const cap = getStorageCap();
+            const cycle = ensureMiningCycleInitialized();
+            const elapsedMs = Math.max(0, Math.min(now, cycle.endsAt) - cycle.startAt);
+            const cycleFraction = elapsedMs / MINING_CYCLE_MS;
+            const computed = Math.min(cap, cycle.baseUnclaimed + cycleFraction * rate);
+            state.unclaimed = Math.max(Number(state.unclaimed) || 0, computed);
+            if (state.unclaimed > cap) state.unclaimed = cap;
             state.lastTick = now;
         }
 
@@ -3764,6 +3834,13 @@
             });
 
             syncHoldCrewUnlocks();
+
+            const savedCycle = readPersistedMiningCycle();
+            if (state.isVerifiedWallet && (!savedCycle.startAt || savedCycle.endsAt <= savedCycle.startAt)) {
+                const now = Date.now();
+                persistMiningCycle(now, now + MINING_CYCLE_MS, Math.max(0, Number(state.unclaimed) || 0));
+            }
+
             applyOfflineMiningProgress();
 
             if (state.lastTxHash) {
@@ -3786,6 +3863,7 @@
             state.claimedHoldTiers = readPersistedHoldTiers(state.telegramId);
             if (state.isVerifiedWallet) {
                 persistVerifiedWallet(true, state.lastWalletAddress);
+                ensureMiningCycleInitialized();
             }
             try {
                 localStorage.setItem(SPIN_COOLDOWN_STORAGE_KEY, String(safeCooldown));
@@ -4052,15 +4130,17 @@
                 if (res) {
                     const txBoc = typeof res?.boc === "string" ? res.boc.slice(0, 64) : "";
                     persistVerifyRecord("verified", addr, txBoc);
-                    state.lastTick = Date.now();
+                    const now = Date.now();
+                    persistMiningCycle(now, now + MINING_CYCLE_MS, Math.max(0, Number(state.unclaimed) || 0));
+                    state.lastTick = now;
                     await fetchRealOnchainSlrHold(true);
                     syncHoldCrewUnlocks();
                     saveState(true);
                     renderAll();
                     showTransientMessage(
                         state.lang === "fa"
-                            ? "✅ تایید ولت (0.1 TON) انجام شد و استخراج فعال گردید!"
-                            : "✅ Wallet verified (0.1 TON) and mining activated!"
+                            ? "✅ تایید ولت (0.1 TON) انجام شد و استخراج ۲۴ ساعته فعال گردید!"
+                            : "✅ Wallet verified (0.1 TON) and 24h mining activated!"
                     );
                 } else {
                     persistVerifyRecord("none", addr, "");
@@ -4084,13 +4164,16 @@
                 showTransientMessage(t("toastClaimNotVerified"), 3000);
                 return;
             }
+            applyOfflineMiningProgress();
             if (state.unclaimed <= 0) {
                 showTransientMessage(t("toastNothingToClaim"));
                 return;
             }
             state.balance += state.unclaimed;
             state.unclaimed = 0;
-            state.lastTick = Date.now();
+            const now = Date.now();
+            persistMiningCycle(now, now + MINING_CYCLE_MS, 0);
+            state.lastTick = now;
             saveState(true);
             renderAll();
             showTransientMessage(t("toastClaimSuccess"));
@@ -4444,6 +4527,20 @@
             document.getElementById("info-modal").style.display = "flex";
         }
 
+        function renderMiningStorageAndTimer() {
+            const cap = getStorageCap();
+            const remMs = getRemainingMiningCycleMs();
+            const timerEl = document.getElementById("storage-24h-timer");
+            if (timerEl) {
+                timerEl.innerText = `⏱ ${verified ? formatCountdownHHMMSS(remMs) : "24:00:00"}`;
+            }
+            document.getElementById("claimable-slr").innerText = state.unclaimed.toFixed(4);
+            document.getElementById("storage-label").innerText = t("storageLabel");
+            document.getElementById("storage-text").innerText = `${formatNum(state.unclaimed)} / ${formatNum(cap)} SLR`;
+            document.getElementById("storage-bar").style.width = Math.min(100, (state.unclaimed / cap) * 100) + "%";
+        }
+
+        let verified = false;
         function renderAll() {
             syncHoldCrewUnlocks();
             syncSpinScreenLockState();
@@ -4456,7 +4553,7 @@
             const connected = !!tonConnectUI.connected;
             const connectedAddress = formatTonAddressToUQ(getExactConnectedWalletAddress());
             const mainBal = getMainDisplayBalance();
-            const verified = !!state.isVerifiedWallet;
+            verified = !!state.isVerifiedWallet;
             const unlocked = isWithdrawUnlocked();
             const activeCount = verified ? crewUnits.filter(u => isUnitActive(u)).length : 0;
 
@@ -4476,11 +4573,8 @@
             document.getElementById("card-buy-btn").innerText = t("cardBuyBtn");
 
             document.getElementById("mining-status-label").innerText = verified ? t("miningStatus") : t("miningPausedUnverified");
-            document.getElementById("claimable-slr").innerText = state.unclaimed.toFixed(4);
             document.getElementById("claim-daily-rate").innerText = "+" + formatNum(daily) + " " + t("perDay");
-            document.getElementById("storage-label").innerText = t("storageLabel");
-            document.getElementById("storage-text").innerText = `${formatNum(state.unclaimed)} / ${formatNum(cap)} SLR`;
-            document.getElementById("storage-bar").style.width = Math.min(100, (state.unclaimed / cap) * 100) + "%";
+            renderMiningStorageAndTimer();
             document.getElementById("claim-mined-btn").innerText = t("claimMined");
 
             document.getElementById("lbl-stat-level").innerText = t("statLevel");
@@ -4746,14 +4840,8 @@
         }
 
         setInterval(() => {
-            const cap = getStorageCap();
-            if (state.isVerifiedWallet) {
-                state.unclaimed = Math.min(cap, state.unclaimed + getDailyRate() / 86400);
-            }
-            state.lastTick = Date.now();
-            document.getElementById("claimable-slr").innerText = state.unclaimed.toFixed(4);
-            document.getElementById("storage-text").innerText = `${formatNum(state.unclaimed)} / ${formatNum(cap)} SLR`;
-            document.getElementById("storage-bar").style.width = Math.min(100, (state.unclaimed / cap) * 100) + "%";
+            applyOfflineMiningProgress();
+            renderMiningStorageAndTimer();
             if (isSpinTabCurrentlyActive()) renderSpinView();
             const earnView = document.getElementById("view-earn");
             if (earnView && earnView.classList.contains("active")) renderDailyRewardCard();
