@@ -1777,10 +1777,6 @@
             <div style="font-size:15px; font-weight:900; margin-bottom:8px; color:#fef08a; text-shadow:0 2px 6px rgba(0,0,0,0.9);" id="community-tasks-heading">Community, X Tasks & Recommended Bots</div>
             <div id="community-tasks-list"></div>
 
-            <div style="font-size:15px; font-weight:900; margin:14px 0 4px; color:#fef08a; text-shadow:0 2px 6px rgba(0,0,0,0.9);" id="onchain-hold-heading">ON-CHAIN Holders (Connected Wallet)</div>
-            <div class="section-sub" id="onchain-hold-sub">Verify wallet (0.1 TON), hold 5,000+ SLR & reach 20,000 SLR to unlock withdrawal.</div>
-            <div id="onchain-hold-tiers"></div>
-
             <div class="earn-bottom-box solaris-glass-surface">
                 <div style="font-size:14px; font-weight:900; color:#fef08a; margin-bottom:6px;" id="earn-bottom-title">
                     📌 SLR Withdrawal & Hold Requirements
@@ -1992,7 +1988,6 @@
         const DAILY_REWARD_STORAGE_KEY = "solaris_daily_reward_v1";
         const VERIFIED_WALLET_STORAGE_KEY = "solaris_verified_wallet_v1";
         const WALLET_VERIFY_STATE_STORAGE_KEY = "solaris_wallet_verify_state_v1";
-        const HOLD_TIERS_STORAGE_KEY = "solaris_claimed_hold_tiers_v1";
         const MINING_CYCLE_STORAGE_KEY = "solaris_mining_cycle_v1";
         const WALLET_BINDING_STORAGE_KEY = "solaris_user_wallet_binding_v1";
 
@@ -2057,7 +2052,6 @@
                 openedXTasks: [],
                 submittedXLinks: {},
                 pendingBuyVerify: false,
-                claimedHoldTiers: [],
                 streak: 0,
                 lastDailyClaim: 0,
                 lockStartAt: Date.now(),
@@ -2279,29 +2273,6 @@
             } catch (e) {}
         }
 
-        function readPersistedHoldTiers(tgId) {
-            const id = String(tgId || state.telegramId || "guest_default");
-            try {
-                const raw = localStorage.getItem(scopedKey(HOLD_TIERS_STORAGE_KEY, id));
-                if (!raw) return [];
-                const arr = JSON.parse(raw);
-                if (!Array.isArray(arr)) return [];
-                return Array.from(new Set(arr.map(Number).filter(n => n > 0))).sort((a, b) => a - b);
-            } catch (e) {
-                return [];
-            }
-        }
-
-        function persistHoldTiers(tiersArray) {
-            const id = String(state.telegramId || "guest_default");
-            const clean = Array.from(new Set((tiersArray || []).map(Number).filter(n => n > 0))).sort((a, b) => a - b);
-            state.claimedHoldTiers = clean;
-            try {
-                localStorage.setItem(scopedKey(HOLD_TIERS_STORAGE_KEY, id), JSON.stringify(clean));
-            } catch (e) {}
-            return clean;
-        }
-
         function readPersistedMiningCycle() {
             let parsed = null;
             try {
@@ -2363,7 +2334,6 @@
                         mcs: cycle.startAt,
                         mce: cycle.endsAt,
                         mbu: cycle.baseUnclaimed,
-                        ht: readPersistedHoldTiers(state.telegramId),
                         ct: Array.isArray(state.completedTasks) ? state.completedTasks.filter(x => x !== "buy_slr") : [],
                         v: (isWalletActuallyConnected() && state.isVerifiedWallet) ? 1 : 0,
                         s: Number(state.streak) || 0,
@@ -2403,13 +2373,6 @@
                                 if (typeof c.u === "number" && c.u > state.unclaimed) state.unclaimed = c.u;
                                 if (c.mcs && c.mce && Number(c.mce) > Number(c.mcs)) {
                                     persistMiningCycle(Number(c.mcs), Number(c.mce), Number(c.mbu) || 0);
-                                }
-                                if (Array.isArray(c.ht) && c.ht.length) {
-                                    const validHoldTiers = c.ht.map(Number).filter(target => {
-                                        const tier = holdTiers.find(x => x.target === target);
-                                        return !!(tier && hasLiveOnchainHoldForConnectedWallet() && state.walletHold >= tier.target);
-                                    });
-                                    persistHoldTiers([...readPersistedHoldTiers(expectedUid), ...validHoldTiers]);
                                 }
                                 if (Array.isArray(c.ct) && c.ct.length) {
                                     const cleanCloudTasks = c.ct.filter(x => x !== "buy_slr");
@@ -2599,8 +2562,6 @@
             streakLabel: "Streak days",
             dailyClaimBtn: "Daily Reward",
             communityHeading: "Community, X Tasks & Recommended Bots",
-            onchainHeading: "ON-CHAIN Holders (Connected Wallet)",
-            onchainSub: "Verify wallet (0.1 TON), hold 5,000+ SLR & reach 20,000 SLR to unlock withdrawal.",
             earnBottomTitle: "📌 SLR Withdrawal & Hold Requirements",
             earnBottomDesc: "• Wallet verification: <b>0.1 TON</b> required<br>• Wallet hold requirement: <b>5,000 SLR</b> on-chain<br>• Minimum withdrawal balance: <b>20,000 SLR</b> • Payout: <b>1 to 24 hours</b>",
             mainBalShort: "Main Balance",
@@ -2653,10 +2614,6 @@
             taskNotInvited: "Not invited",
             taskPendingBuy: "Pending buy",
             submitProofBtn: "Submit",
-            holdLabel1: "Hold ON-CHAIN at 5,000 SLR (Min withdrawal hold requirement)",
-            holdLabel2: "Hold ON-CHAIN at 10,000 SLR",
-            holdLabel3: "Hold ON-CHAIN at 25,000 SLR",
-            claimedBadge: "Claimed ✓",
             toastVerifyRequired: "⚠️ Connect & verify your wallet (0.1 TON) first to activate mining units!",
             toastGoBuyToHold: "📋 SLR contract copied! Buy at least 5,000 SLR on STON.fi, then verify hold.",
             toastNothingToClaim: "No mined SLR ready to claim yet.",
@@ -2746,8 +2703,6 @@
                 streakLabel: "روز پشت سر هم",
                 dailyClaimBtn: "دریافت پاداش روزانه",
                 communityHeading: "تسک‌های توییتر (X) و کامیونیتی",
-                onchainHeading: "هولدرهای ON-CHAIN (کیف‌پول متصل)",
-                onchainSub: "برای باز شدن برداشت باید تایید ولت (0.1 TON)، هولد حداقل 5,000 SLR و موجودی 20,000 SLR کامل شوند.",
                 earnBottomTitle: "📌 شرایط برداشت و هولد SLR",
                 earnBottomDesc: "• تایید ولت: <b>0.1 TON</b> الزامی است<br>• هولد مورد نیاز در ولت: <b>5,000 SLR</b><br>• حداقل موجودی برداشت: <b>20,000 SLR</b> • زمان واریز: <b>1 الی 24 ساعت</b>",
                 mainBalShort: "موجودی اصلی",
@@ -2800,10 +2755,6 @@
                 taskNotInvited: "دعوت نشده",
                 taskPendingBuy: "در انتظار خرید",
                 submitProofBtn: "ثبت",
-                holdLabel1: "نگه دار ON-CHAIN رو 5,000 SLR (شرط حداقل هولد برداشت)",
-                holdLabel2: "نگه دار ON-CHAIN رو 10,000 SLR",
-                holdLabel3: "نگه دار ON-CHAIN رو 25,000 SLR",
-                claimedBadge: "دریافت شد ✓",
                 toastVerifyRequired: "⚠️ ابتدا ولت را وصل و تایید (0.1 TON) کنید تا چرخ‌دنده‌ها فعال شوند!",
                 toastGoBuyToHold: "📋 قرارداد SLR کپی شد! حداقل 5,000 SLR بخرید و در ولت هولد کنید.",
                 toastNothingToClaim: "هنوز SLR استخراج‌شده‌ای برای دریافت آماده نیست.",
@@ -2854,12 +2805,6 @@
             { id: "x_engage_post_2", reward: 500, isXTask: true, targetUrl: twitterPost2Url },
             { id: "buy_slr", reward: 500, isBuy: true },
             { id: "invite_friends_task", reward: 300, requiresRef: true }
-        ];
-
-        const holdTiers = [
-            { target: 5000, reward: 500, key: "holdLabel1" },
-            { target: 10000, reward: 1500, key: "holdLabel2" },
-            { target: 25000, reward: 3500, key: "holdLabel3" }
         ];
 
         const gearRingSvg = `
@@ -2980,7 +2925,6 @@
                 return;
             }
 
-            // جلوگیری از اتصال یک کیف‌پول واحد به چند اکانت تلگرام مختلف
             const ownerUid = findWalletOwnerTgId(nextAddr);
             if (ownerUid && ownerUid !== currentUid) {
                 try { await tonConnectUI.disconnect(); } catch (e) {}
@@ -3987,7 +3931,6 @@
             reNormalizeAllSavedAddresses();
             if (!Array.isArray(state.openedXTasks)) state.openedXTasks = [];
             if (!state.submittedXLinks || typeof state.submittedXLinks !== "object") state.submittedXLinks = {};
-            state.claimedHoldTiers = readPersistedHoldTiers(uid);
 
             state.completedTasks = (state.completedTasks || []).filter(id => {
                 if (id === "mmix") return false;
@@ -4022,7 +3965,6 @@
             const dailyInfo = readPersistedDailyReward();
             state.streak = dailyInfo.streak;
             state.lastDailyClaim = dailyInfo.lastDailyClaim;
-            state.claimedHoldTiers = readPersistedHoldTiers(uid);
             if (hasAnyActiveGear()) {
                 ensureMiningCycleInitialized();
             }
@@ -4497,59 +4439,6 @@
             }
         }
 
-        async function claimHoldTier(target) {
-            const tier = holdTiers.find(x => x.target === target);
-            if (!tier) return;
-
-            if (!isWalletActuallyConnected() || !getExactConnectedWalletAddress()) {
-                showTransientMessage(
-                    state.lang === "fa"
-                        ? "🔒 ابتدا کیف‌پول Tonkeeper را متصل کنید."
-                        : "🔒 Connect your Tonkeeper wallet first."
-                );
-                openWalletModal();
-                return;
-            }
-
-            if (!state.isVerifiedWallet) {
-                showTransientMessage(
-                    state.lang === "fa"
-                        ? "🔒 ابتدا تایید ولت (0.1 TON) را انجام دهید."
-                        : "🔒 Verify your wallet (0.1 TON) first."
-                );
-                openWalletModal();
-                return;
-            }
-
-            await fetchRealOnchainSlrHold(true);
-
-            const claimedList = readPersistedHoldTiers(state.telegramId);
-            if (claimedList.includes(target)) {
-                state.claimedHoldTiers = claimedList;
-                renderAll();
-                return;
-            }
-
-            if (!hasLiveOnchainHoldForConnectedWallet() || state.walletHold < tier.target) {
-                showTransientMessage(
-                    state.lang === "fa"
-                        ? `🔒 در ولت متصل Tonkeeper حداقل ${formatNum(tier.target)} SLR هولد واقعی لازم است (موجودی فعلی: ${formatNum(state.walletHold)} SLR).`
-                        : `🔒 Real hold of ${formatNum(tier.target)} SLR required in connected Tonkeeper wallet (current: ${formatNum(state.walletHold)} SLR).`
-                );
-                return;
-            }
-
-            persistHoldTiers([...claimedList, target]);
-            state.balance += tier.reward;
-            saveState(true);
-            renderAll();
-            showTransientMessage(
-                state.lang === "fa"
-                    ? `✅ هولد واقعی تایید شد و +${formatNum(tier.reward)} SLR اضافه شد.`
-                    : `✅ Real hold verified & +${formatNum(tier.reward)} SLR added.`
-            );
-        }
-
         function shareInviteLink() {
             const link = `https://t.me/${botUsername}?start=${getUserReferralCode()}`;
             const txt = encodeURIComponent("☀️ Mine SLR in Solaris Miner!\nBot link:\n" + link);
@@ -4753,8 +4642,6 @@
         function renderAll() {
             syncHoldCrewUnlocks();
             syncSpinScreenLockState();
-            const claimedHoldList = readPersistedHoldTiers(state.telegramId);
-            state.claimedHoldTiers = claimedHoldList;
 
             const connected = isWalletActuallyConnected();
             const liveHoldSynced = hasLiveOnchainHoldForConnectedWallet();
@@ -4906,41 +4793,6 @@
                             </button>
                         </div>
                         ${xProofPanelHtml}
-                    </div>
-                `;
-            }).join("");
-
-            document.getElementById("onchain-hold-heading").innerText = t("onchainHeading");
-            document.getElementById("onchain-hold-sub").innerText = t("onchainSub");
-            document.getElementById("onchain-hold-tiers").innerHTML = holdTiers.map(tier => {
-                const claimed = claimedHoldList.includes(tier.target);
-                const liveHoldVal = (connected && liveHoldSynced) ? Number(state.walletHold || 0) : 0;
-                const eligible = claimed || (connected && verified && liveHoldSynced && liveHoldVal >= tier.target);
-                const pct = claimed ? 100 : Math.min(100, (liveHoldVal / tier.target) * 100);
-
-                let btnText = `${formatNum(liveHoldVal)}/${formatNum(tier.target)}`;
-                if (claimed) {
-                    btnText = t("claimedBadge");
-                } else if (!connected) {
-                    btnText = state.lang === "fa" ? "اتصال ولت" : "Connect";
-                } else if (!liveHoldSynced && isCheckingOnchain) {
-                    btnText = state.lang === "fa" ? "استعلام..." : "Checking...";
-                } else if (eligible) {
-                    btnText = t("claimBtn");
-                }
-
-                return `
-                    <div class="white-card solaris-glass-surface" style="margin-bottom:8px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                            <div style="flex:1;">
-                                <div style="font-size:12px; font-weight:800; color:#ffffff;">${t(tier.key)}</div>
-                                <div style="font-size:11px; color:#bef264; font-weight:800; margin-top:2px;">+${formatNum(tier.reward)} SLR</div>
-                                <div class="hold-progress-track"><div class="hold-progress-fill" style="width:${pct}%"></div></div>
-                            </div>
-                            <button type="button" class="task-action-pill solaris-glass-surface ${claimed ? "done" : ""}" ${claimed ? "disabled" : ""} onclick="claimHoldTier(${tier.target})">
-                                ${btnText}
-                            </button>
-                        </div>
                     </div>
                 `;
             }).join("");
