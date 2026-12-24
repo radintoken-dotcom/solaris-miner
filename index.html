@@ -1986,12 +1986,63 @@
         const ONE_DAY_MS = 24 * 60 * 60 * 1000;
         const MINING_CYCLE_MS = 24 * 60 * 60 * 1000;
         const SPIN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+        const STATE_STORAGE_BASE_KEY = "solaris_empire_slr_state_v1";
         const SPIN_COOLDOWN_STORAGE_KEY = "solaris_spin_cooldown_until_v1";
         const DAILY_REWARD_STORAGE_KEY = "solaris_daily_reward_v1";
         const VERIFIED_WALLET_STORAGE_KEY = "solaris_verified_wallet_v1";
         const WALLET_VERIFY_STATE_STORAGE_KEY = "solaris_wallet_verify_state_v1";
         const HOLD_TIERS_STORAGE_KEY = "solaris_claimed_hold_tiers_v1";
         const MINING_CYCLE_STORAGE_KEY = "solaris_mining_cycle_v1";
+
+        function getActiveUserScopeId() {
+            const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+            if (tgUser && tgUser.id) return String(tgUser.id);
+            if (state && state.telegramId) return String(state.telegramId);
+            return "guest_default";
+        }
+
+        function scopedKey(baseKey, tgId = null) {
+            const id = String(tgId || getActiveUserScopeId() || "guest_default").trim();
+            return `${baseKey}__u_${id}`;
+        }
+
+        function createDefaultState(tgId = "guest_default", userName = "mohammad", photoUrl = "") {
+            return {
+                lang: "en-us",
+                balance: 0,
+                unclaimed: 0,
+                miningStorageCap: 120,
+                miningCycleStartAt: 0,
+                miningCycleEndsAt: 0,
+                miningBaseUnclaimed: 0,
+                walletHold: 0,
+                lastWalletAddress: "",
+                lastTxHash: "",
+                ownedCrewIds: [],
+                completedTasks: [],
+                openedXTasks: [],
+                submittedXLinks: {},
+                pendingBuyVerify: false,
+                claimedHoldTiers: [],
+                streak: 0,
+                lastDailyClaim: 0,
+                lockStartAt: Date.now(),
+                lastTick: Date.now(),
+                isVerifiedWallet: false,
+                walletVerifyStatus: "none",
+                telegramId: String(tgId || "guest_default"),
+                userName: userName || "User",
+                photoUrl: photoUrl || "",
+                refCount: 0,
+                refEarned: 0,
+                refPending: 0,
+                withdrawHistory: [],
+                spinCooldownUntil: 0,
+                wheelRotationDeg: 0,
+                lastWheelPrizeLabel: ""
+            };
+        }
 
         let splashDismissed = false;
 
@@ -2161,15 +2212,12 @@
 
         function readPersistedVerifiedWallet(tgId, walletAddr) {
             try {
-                const raw = localStorage.getItem(VERIFIED_WALLET_STORAGE_KEY);
+                const raw = localStorage.getItem(scopedKey(VERIFIED_WALLET_STORAGE_KEY, tgId));
                 if (!raw) return false;
                 const map = JSON.parse(raw);
                 if (!map || typeof map !== "object") return false;
                 const normAddr = formatTonAddressToUQ(walletAddr || "");
-                if (normAddr) {
-                    const key = makeVerifyKey(tgId, normAddr);
-                    if (map[key] === true) return true;
-                }
+                if (normAddr && map[makeVerifyKey(tgId, normAddr)] === true) return true;
                 if (tgId && map[`tg:${String(tgId)}`] === true) return true;
                 return false;
             } catch (e) {
@@ -2183,43 +2231,36 @@
             const addr = formatTonAddressToUQ(walletAddr || getExactConnectedWalletAddress() || state.lastWalletAddress || "");
             if (addr) state.lastWalletAddress = addr;
             try {
-                const raw = localStorage.getItem(VERIFIED_WALLET_STORAGE_KEY);
+                const key = scopedKey(VERIFIED_WALLET_STORAGE_KEY, state.telegramId);
+                const raw = localStorage.getItem(key);
                 const map = raw ? JSON.parse(raw) : {};
                 if (isVer) {
                     if (addr) map[makeVerifyKey(state.telegramId, addr)] = true;
                     if (state.telegramId) map[`tg:${String(state.telegramId)}`] = true;
                 }
-                localStorage.setItem(VERIFIED_WALLET_STORAGE_KEY, JSON.stringify(map));
+                localStorage.setItem(key, JSON.stringify(map));
             } catch (e) {}
         }
 
         function readPersistedHoldTiers(tgId) {
+            const id = String(tgId || state.telegramId || "guest_default");
             const list = new Set(Array.isArray(state.claimedHoldTiers) ? state.claimedHoldTiers.map(Number) : []);
             try {
-                const raw = localStorage.getItem(HOLD_TIERS_STORAGE_KEY);
+                const raw = localStorage.getItem(scopedKey(HOLD_TIERS_STORAGE_KEY, id));
                 if (raw) {
-                    const map = JSON.parse(raw);
-                    const keys = [String(tgId || state.telegramId || "anon"), "default"];
-                    keys.forEach(k => {
-                        if (Array.isArray(map?.[k])) {
-                            map[k].forEach(n => list.add(Number(n)));
-                        }
-                    });
+                    const arr = JSON.parse(raw);
+                    if (Array.isArray(arr)) arr.forEach(n => list.add(Number(n)));
                 }
             } catch (e) {}
             return Array.from(list).filter(n => n > 0).sort((a, b) => a - b);
         }
 
         function persistHoldTiers(tiersArray) {
+            const id = String(state.telegramId || "guest_default");
             const clean = Array.from(new Set((tiersArray || []).map(Number).filter(n => n > 0))).sort((a, b) => a - b);
             state.claimedHoldTiers = clean;
             try {
-                const raw = localStorage.getItem(HOLD_TIERS_STORAGE_KEY);
-                const map = raw && typeof JSON.parse(raw) === "object" ? JSON.parse(raw) : {};
-                const k = String(state.telegramId || "anon");
-                map[k] = Array.from(new Set([...(map[k] || []), ...clean]));
-                map.default = Array.from(new Set([...(map.default || []), ...clean]));
-                localStorage.setItem(HOLD_TIERS_STORAGE_KEY, JSON.stringify(map));
+                localStorage.setItem(scopedKey(HOLD_TIERS_STORAGE_KEY, id), JSON.stringify(clean));
             } catch (e) {}
             return clean;
         }
@@ -2227,7 +2268,7 @@
         function readPersistedMiningCycle() {
             let parsed = null;
             try {
-                const raw = localStorage.getItem(MINING_CYCLE_STORAGE_KEY);
+                const raw = localStorage.getItem(scopedKey(MINING_CYCLE_STORAGE_KEY, state.telegramId));
                 if (raw) parsed = JSON.parse(raw);
             } catch (e) {}
             const now = Date.now();
@@ -2248,7 +2289,7 @@
             state.miningCycleEndsAt = safeEnds;
             state.miningBaseUnclaimed = safeBase;
             try {
-                localStorage.setItem(MINING_CYCLE_STORAGE_KEY, JSON.stringify({
+                localStorage.setItem(scopedKey(MINING_CYCLE_STORAGE_KEY, state.telegramId), JSON.stringify({
                     startAt: safeStart,
                     endsAt: safeEnds,
                     baseUnclaimed: safeBase
@@ -2264,6 +2305,11 @@
             return null;
         }
 
+        function getScopedCloudKey(prefix, tgId) {
+            const cleanId = String(tgId || "guest_default").replace(/[^A-Za-z0-9_-]/g, "_").slice(-16);
+            return `${prefix}_${cleanId}`;
+        }
+
         let cloudSaveTimer = null;
         function persistCoreStateToCloud(forceImmediate = false) {
             const cloud = getTgCloudStorage();
@@ -2271,18 +2317,19 @@
             const cycle = readPersistedMiningCycle();
             const doSave = () => {
                 try {
-                    const cloudKey = `slr_core_${String(state.telegramId).slice(-12)}`;
+                    const cloudKey = getScopedCloudKey("slr_core", state.telegramId);
                     const payload = {
+                        uid: String(state.telegramId),
                         b: Number(state.balance) || 0,
                         u: Number(state.unclaimed) || 0,
                         t: Number(state.lastTick) || Date.now(),
                         mcs: cycle.startAt,
                         mce: cycle.endsAt,
                         mbu: cycle.baseUnclaimed,
-                        w: Number(state.walletHold) || 0,
+                        w: isWalletActuallyConnected() ? (Number(state.walletHold) || 0) : 0,
                         ht: readPersistedHoldTiers(state.telegramId),
                         ct: Array.isArray(state.completedTasks) ? state.completedTasks : [],
-                        v: state.isVerifiedWallet ? 1 : 0,
+                        v: (isWalletActuallyConnected() && state.isVerifiedWallet) ? 1 : 0,
                         s: Number(state.streak) || 0,
                         ld: Number(state.lastDailyClaim) || 0
                     };
@@ -2304,20 +2351,28 @@
                 if (callback) callback();
                 return;
             }
-            const cloudKey = `slr_core_${String(state.telegramId).slice(-12)}`;
+            const expectedUid = String(state.telegramId);
+            const cloudKey = getScopedCloudKey("slr_core", expectedUid);
             try {
                 cloud.getItem(cloudKey, (err, val) => {
+                    if (String(state.telegramId) !== expectedUid) {
+                        if (callback) callback();
+                        return;
+                    }
                     if (!err && val) {
                         try {
                             const c = JSON.parse(val);
-                            if (c && typeof c === "object") {
+                            if (c && typeof c === "object" && (!c.uid || String(c.uid) === expectedUid)) {
                                 if (typeof c.b === "number" && c.b > state.balance) state.balance = c.b;
                                 if (typeof c.u === "number" && c.u > state.unclaimed) state.unclaimed = c.u;
+                                if (c.mcs && c.mce && Number(c.mce) > Number(c.mcs)) {
+                                    persistMiningCycle(Number(c.mcs), Number(c.mce), Number(c.mbu) || 0);
+                                }
                                 if (isWalletActuallyConnected() && typeof c.w === "number" && c.w > state.walletHold) {
                                     state.walletHold = c.w;
                                 }
                                 if (Array.isArray(c.ht) && c.ht.length) {
-                                    persistHoldTiers([...readPersistedHoldTiers(state.telegramId), ...c.ht]);
+                                    persistHoldTiers([...readPersistedHoldTiers(expectedUid), ...c.ht]);
                                 }
                                 if (Array.isArray(c.ct) && c.ct.length) {
                                     state.completedTasks = Array.from(new Set([...(state.completedTasks || []), ...c.ct]));
@@ -2354,7 +2409,7 @@
                 `tg:${String(tgId || state.telegramId || "")}`
             ];
             try {
-                const raw = localStorage.getItem(WALLET_VERIFY_STATE_STORAGE_KEY);
+                const raw = localStorage.getItem(scopedKey(WALLET_VERIFY_STATE_STORAGE_KEY, tgId));
                 const map = raw ? JSON.parse(raw) : {};
                 for (const k of keysToCheck) {
                     if (k && map[k] && (map[k].status === "verified" || map[k].status === "pending")) {
@@ -2381,11 +2436,12 @@
             if (addr) state.lastWalletAddress = addr;
 
             try {
-                const raw = localStorage.getItem(WALLET_VERIFY_STATE_STORAGE_KEY);
+                const key = scopedKey(WALLET_VERIFY_STATE_STORAGE_KEY, state.telegramId);
+                const raw = localStorage.getItem(key);
                 const map = raw && typeof JSON.parse(raw) === "object" ? JSON.parse(raw) : {};
                 if (addr) map[getVerifyStateKey(state.telegramId, addr)] = record;
                 if (state.telegramId) map[`tg:${String(state.telegramId)}`] = record;
-                localStorage.setItem(WALLET_VERIFY_STATE_STORAGE_KEY, JSON.stringify(map));
+                localStorage.setItem(key, JSON.stringify(map));
             } catch (e) {}
 
             if (status === "verified") {
@@ -2394,9 +2450,9 @@
 
             const cloud = getTgCloudStorage();
             if (cloud && state.telegramId) {
-                const cloudKey = `slr_v_${String(state.telegramId).slice(-12)}`;
+                const cloudKey = getScopedCloudKey("slr_v", state.telegramId);
                 try {
-                    cloud.setItem(cloudKey, JSON.stringify({ s: status, w: addr.slice(-10), t: record.updatedAt }), () => {});
+                    cloud.setItem(cloudKey, JSON.stringify({ uid: String(state.telegramId), s: status, w: addr.slice(-10), t: record.updatedAt }), () => {});
                 } catch (e) {}
             }
         }
@@ -2407,13 +2463,18 @@
                 if (callback) callback();
                 return;
             }
-            const cloudKey = `slr_v_${String(state.telegramId).slice(-12)}`;
+            const expectedUid = String(state.telegramId);
+            const cloudKey = getScopedCloudKey("slr_v", expectedUid);
             try {
                 cloud.getItem(cloudKey, (err, val) => {
+                    if (String(state.telegramId) !== expectedUid) {
+                        if (callback) callback();
+                        return;
+                    }
                     if (!err && val) {
                         try {
                             const parsed = JSON.parse(val);
-                            if (parsed?.s === "verified") {
+                            if (parsed?.s === "verified" && (!parsed.uid || String(parsed.uid) === expectedUid)) {
                                 persistVerifyRecord("verified", state.lastWalletAddress);
                                 renderAll();
                             }
@@ -2853,46 +2914,13 @@
             setLanguage(langCode);
         }
 
-        let state = {
-            lang: "en-us",
-            balance: 0,
-            unclaimed: 0,
-            miningCycleStartAt: 0,
-            miningCycleEndsAt: 0,
-            miningBaseUnclaimed: 0,
-            walletHold: 0,
-            lastWalletAddress: "",
-            lastTxHash: "",
-            ownedCrewIds: [],
-            completedTasks: [],
-            openedXTasks: [],
-            submittedXLinks: {},
-            pendingBuyVerify: false,
-            claimedHoldTiers: [],
-            streak: 0,
-            lastDailyClaim: 0,
-            lockStartAt: Date.now(),
-            lastTick: Date.now(),
-            isVerifiedWallet: false,
-            walletVerifyStatus: "none",
-            telegramId: "1007321991",
-            userName: "mohammad",
-            photoUrl: "",
-            refCount: 0,
-            refEarned: 0,
-            refPending: 0,
-            withdrawHistory: [],
-            spinCooldownUntil: 0,
-            wheelRotationDeg: 0,
-            lastWheelPrizeLabel: ""
-        };
-
+        let state = createDefaultState("guest_default", "mohammad", "");
         let isSpinningWheel = false;
 
         function readPersistedDailyReward() {
             let parsed = null;
             try {
-                const raw = localStorage.getItem(DAILY_REWARD_STORAGE_KEY);
+                const raw = localStorage.getItem(scopedKey(DAILY_REWARD_STORAGE_KEY, state.telegramId));
                 if (raw) parsed = JSON.parse(raw);
             } catch (e) {}
             const streakFromKey = Math.max(0, Math.min(dailyRewards.length, Number(parsed?.streak) || 0));
@@ -2914,7 +2942,7 @@
             state.streak = safeStreak;
             state.lastDailyClaim = safeLast;
             try {
-                localStorage.setItem(DAILY_REWARD_STORAGE_KEY, JSON.stringify({
+                localStorage.setItem(scopedKey(DAILY_REWARD_STORAGE_KEY, state.telegramId), JSON.stringify({
                     streak: safeStreak,
                     lastDailyClaim: safeLast
                 }));
@@ -2970,7 +2998,7 @@
 
         function readPersistedSpinCooldownUntil() {
             let fromKey = 0;
-            try { fromKey = Number(localStorage.getItem(SPIN_COOLDOWN_STORAGE_KEY)) || 0; } catch (e) {}
+            try { fromKey = Number(localStorage.getItem(scopedKey(SPIN_COOLDOWN_STORAGE_KEY, state.telegramId))) || 0; } catch (e) {}
             const fromState = Number(state.spinCooldownUntil) || 0;
             return Math.max(fromKey, fromState);
         }
@@ -2978,7 +3006,7 @@
         function persistSpinCooldownUntil(untilMs) {
             const safeUntil = Math.max(0, Number(untilMs) || 0);
             state.spinCooldownUntil = safeUntil;
-            try { localStorage.setItem(SPIN_COOLDOWN_STORAGE_KEY, String(safeUntil)); } catch (e) {}
+            try { localStorage.setItem(scopedKey(SPIN_COOLDOWN_STORAGE_KEY, state.telegramId), String(safeUntil)); } catch (e) {}
         }
 
         function getRemainingSpinCooldownMs() {
@@ -3111,7 +3139,7 @@
         function getUserReferralCode() {
             const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
             if (tgUser?.username) return `${state.telegramId}_${tgUser.username}`;
-            return String(state.telegramId || "1007321991");
+            return String(state.telegramId || "guest_default");
         }
 
         function reNormalizeAllSavedAddresses() {
@@ -3167,7 +3195,6 @@
                 const rawAddr = wallet?.account?.address || "";
                 const nextAddr = formatTonAddressToUQ(rawAddr);
                 if (!wallet || !nextAddr) {
-                    // قطع شدن ولت: چرخ‌دنده‌ها غیرفعال می‌شوند، اما unclaimed سرجاش می‌ماند و Claim فعال است
                     state.walletHold = 0;
                     state.lastWalletAddress = "";
                     state.isVerifiedWallet = false;
@@ -3792,29 +3819,42 @@
                 const tgUser = window.Telegram.WebApp.initDataUnsafe.user;
                 if (tgUser) {
                     const fullName = (tgUser.first_name || "User") + (tgUser.last_name ? " " + tgUser.last_name : "");
+                    const nextUid = String(tgUser.id || state.telegramId || "guest_default");
+                    const isAccountSwitch = state.telegramId && String(state.telegramId) !== nextUid;
+                    if (isAccountSwitch) {
+                        state = createDefaultState(nextUid, fullName, "");
+                    }
                     state.userName = fullName;
-                    state.telegramId = String(tgUser.id || state.telegramId);
+                    state.telegramId = nextUid;
                     state.photoUrl = (tgUser.photo_url && String(tgUser.photo_url).trim()) ? String(tgUser.photo_url).trim() : "";
                 }
                 const startParam = window.Telegram.WebApp.initDataUnsafe.start_param;
-                if (startParam && !localStorage.getItem("solaris_empire_ref_done")) {
+                const refDoneKey = scopedKey("solaris_empire_ref_done", state.telegramId);
+                if (startParam && !localStorage.getItem(refDoneKey)) {
                     state.refCount += 1;
                     state.refPending += 100;
                     state.refEarned += 100;
-                    localStorage.setItem("solaris_empire_ref_done", "1");
+                    localStorage.setItem(refDoneKey, "1");
                 }
             }
             applyAvatarToElements(state.photoUrl);
         }
 
         function loadState() {
-            const raw = localStorage.getItem("solaris_empire_slr_state_v1");
+            const uid = String(state.telegramId || "guest_default");
+            const freshBase = createDefaultState(uid, state.userName, state.photoUrl);
+            const raw = localStorage.getItem(scopedKey(STATE_STORAGE_BASE_KEY, uid));
             if (raw) {
                 try {
                     const parsed = JSON.parse(raw);
-                    state = { ...state, ...parsed };
-                } catch (e) {}
+                    state = { ...freshBase, ...parsed, telegramId: uid };
+                } catch (e) {
+                    state = freshBase;
+                }
+            } else {
+                state = freshBase;
             }
+
             const tgPhoto = window.Telegram?.WebApp?.initDataUnsafe?.user?.photo_url;
             if (tgPhoto && String(tgPhoto).trim() && !String(tgPhoto).includes("dicebear.com")) {
                 state.photoUrl = String(tgPhoto).trim();
@@ -3834,7 +3874,7 @@
                 state.isVerifiedWallet = false;
                 state.walletVerifyStatus = "none";
             } else {
-                const verifyRec = readPersistedVerifyRecord(state.telegramId, currentAddr);
+                const verifyRec = readPersistedVerifyRecord(uid, currentAddr);
                 state.walletVerifyStatus = verifyRec.status;
                 state.isVerifiedWallet = verifyRec.status === "verified";
             }
@@ -3845,7 +3885,7 @@
             reNormalizeAllSavedAddresses();
             if (!Array.isArray(state.openedXTasks)) state.openedXTasks = [];
             if (!state.submittedXLinks || typeof state.submittedXLinks !== "object") state.submittedXLinks = {};
-            state.claimedHoldTiers = readPersistedHoldTiers(state.telegramId);
+            state.claimedHoldTiers = readPersistedHoldTiers(uid);
 
             state.completedTasks = (state.completedTasks || []).filter(id => {
                 if (id === "mmix") return false;
@@ -3864,9 +3904,7 @@
 
             applyOfflineMiningProgress();
 
-            if (state.lastTxHash) {
-                document.getElementById("buy-tx-hash-input").value = state.lastTxHash;
-            }
+            document.getElementById("buy-tx-hash-input").value = state.lastTxHash || "";
             applyAvatarToElements(state.photoUrl);
 
             hydrateVerifyStateFromCloud(() => {
@@ -3875,23 +3913,24 @@
         }
 
         function saveState(forceCloud = false) {
+            const uid = String(state.telegramId || "guest_default");
             state.lastTick = Date.now();
             const safeCooldown = readPersistedSpinCooldownUntil();
             state.spinCooldownUntil = safeCooldown;
             const dailyInfo = readPersistedDailyReward();
             state.streak = dailyInfo.streak;
             state.lastDailyClaim = dailyInfo.lastDailyClaim;
-            state.claimedHoldTiers = readPersistedHoldTiers(state.telegramId);
+            state.claimedHoldTiers = readPersistedHoldTiers(uid);
             if (hasAnyActiveGear()) {
                 ensureMiningCycleInitialized();
             }
             try {
-                localStorage.setItem(SPIN_COOLDOWN_STORAGE_KEY, String(safeCooldown));
-                localStorage.setItem(DAILY_REWARD_STORAGE_KEY, JSON.stringify({
+                localStorage.setItem(scopedKey(SPIN_COOLDOWN_STORAGE_KEY, uid), String(safeCooldown));
+                localStorage.setItem(scopedKey(DAILY_REWARD_STORAGE_KEY, uid), JSON.stringify({
                     streak: dailyInfo.streak,
                     lastDailyClaim: dailyInfo.lastDailyClaim
                 }));
-                localStorage.setItem("solaris_empire_slr_state_v1", JSON.stringify(state));
+                localStorage.setItem(scopedKey(STATE_STORAGE_BASE_KEY, uid), JSON.stringify(state));
             } catch (e) {}
             persistCoreStateToCloud(forceCloud);
         }
@@ -4879,7 +4918,7 @@
             const earnView = document.getElementById("view-earn");
             if (earnView && earnView.classList.contains("active")) renderDailyRewardCard();
             try {
-                localStorage.setItem("solaris_empire_slr_state_v1", JSON.stringify(state));
+                localStorage.setItem(scopedKey(STATE_STORAGE_BASE_KEY, state.telegramId), JSON.stringify(state));
             } catch (e) {}
         }, 1000);
     </script>
