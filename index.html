@@ -1936,7 +1936,6 @@
     </div>
 
     <script>
-        /* تمام اسکریپت بدون تغییر حفظ شده است */
         const SPLASH_IMAGE_URL = "./1798056531822.jpg";
         const COIN_IMAGE_URL = "./image_1be087b2.jpg";
         const BANK_CARD_IMAGE_URL = "./image_96fd9f2b.jpg";
@@ -1959,6 +1958,7 @@
         const SPIN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
         const SPIN_COOLDOWN_STORAGE_KEY = "solaris_spin_cooldown_until_v1";
         const DAILY_REWARD_STORAGE_KEY = "solaris_daily_reward_v1";
+        const VERIFIED_WALLET_STORAGE_KEY = "solaris_verified_wallet_v1";
 
         const TEST_MODE = false;
         let splashDismissed = false;
@@ -2116,6 +2116,44 @@
             if (liveAddr) return formatTonAddressToUQ(liveAddr);
             if (state.lastWalletAddress) return formatTonAddressToUQ(state.lastWalletAddress);
             return "";
+        }
+
+        function makeVerifyKey(tgId, walletAddr) {
+            const normAddr = formatTonAddressToUQ(walletAddr || "");
+            return `${String(tgId || "anon")}::${normAddr}`;
+        }
+
+        function readPersistedVerifiedWallet(tgId, walletAddr) {
+            if (state.isVerifiedWallet) return true;
+            try {
+                const raw = localStorage.getItem(VERIFIED_WALLET_STORAGE_KEY);
+                if (!raw) return false;
+                const map = JSON.parse(raw);
+                if (!map || typeof map !== "object") return false;
+                const key = makeVerifyKey(tgId, walletAddr);
+                if (map[key] === true) return true;
+                if (tgId && map[`tg:${String(tgId)}`] === true) return true;
+                return Object.keys(map).some(k => k.startsWith(`${String(tgId || "anon")}::`) && map[k] === true);
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function persistVerifiedWallet(verified, walletAddr = "") {
+            const isVer = !!verified;
+            state.isVerifiedWallet = isVer;
+            const addr = formatTonAddressToUQ(walletAddr || getExactConnectedWalletAddress() || state.lastWalletAddress || "");
+            if (addr) state.lastWalletAddress = addr;
+            try {
+                const raw = localStorage.getItem(VERIFIED_WALLET_STORAGE_KEY);
+                const map = raw ? JSON.parse(raw) : {};
+                if (isVer) {
+                    const key = makeVerifyKey(state.telegramId, addr);
+                    map[key] = true;
+                    if (state.telegramId) map[`tg:${String(state.telegramId)}`] = true;
+                }
+                localStorage.setItem(VERIFIED_WALLET_STORAGE_KEY, JSON.stringify(map));
+            } catch (e) {}
         }
 
         const twitterFollowUrl = "https://x.com/void_R_walker";
@@ -2852,6 +2890,9 @@
                         state.walletHold = 0;
                     }
                     state.lastWalletAddress = nextAddr;
+                    if (readPersistedVerifiedWallet(state.telegramId, nextAddr)) {
+                        state.isVerifiedWallet = true;
+                    }
                     syncHoldCrewUnlocks();
                     saveState();
                     await fetchRealOnchainSlrHold(true);
@@ -3412,6 +3453,10 @@
             state.lastDailyClaim = dailyInfo.lastDailyClaim;
             syncDailyStreakProgress();
 
+            if (readPersistedVerifiedWallet(state.telegramId, state.lastWalletAddress)) {
+                state.isVerifiedWallet = true;
+            }
+
             if (state.photoUrl && String(state.photoUrl).includes("dicebear.com")) state.photoUrl = "";
             if (state.lang === "en" || state.lang === "en-gb") state.lang = "en-us";
             if (!Object.prototype.hasOwnProperty.call(i18n, state.lang)) state.lang = "en-us";
@@ -3444,6 +3489,9 @@
             const dailyInfo = readPersistedDailyReward();
             state.streak = dailyInfo.streak;
             state.lastDailyClaim = dailyInfo.lastDailyClaim;
+            if (state.isVerifiedWallet) {
+                persistVerifiedWallet(true, state.lastWalletAddress);
+            }
             try {
                 localStorage.setItem(SPIN_COOLDOWN_STORAGE_KEY, String(safeCooldown));
                 localStorage.setItem(DAILY_REWARD_STORAGE_KEY, JSON.stringify({
@@ -3661,6 +3709,17 @@
         }
 
         async function verifyWalletWith01Ton() {
+            if (state.isVerifiedWallet || readPersistedVerifiedWallet(state.telegramId, getExactConnectedWalletAddress())) {
+                persistVerifiedWallet(true, getExactConnectedWalletAddress());
+                saveState();
+                renderAll();
+                showTransientMessage(
+                    state.lang === "fa"
+                        ? "✅ ولت شما قبلاً تایید شده است و نیازی به پرداخت مجدد نیست."
+                        : "✅ Your wallet is already verified."
+                );
+                return;
+            }
             if (!tonConnectUI.connected) {
                 showTransientMessage(t("toastConnectWalletFirst"));
                 return;
@@ -3672,7 +3731,8 @@
                     messages: [{ address: recipientWalletAddress, amount: nanoTon }]
                 });
                 if (res) {
-                    state.isVerifiedWallet = true;
+                    const txAddr = getExactConnectedWalletAddress();
+                    persistVerifiedWallet(true, txAddr);
                     state.lastTick = Date.now();
                     await fetchRealOnchainSlrHold(true);
                     syncHoldCrewUnlocks();
@@ -4270,7 +4330,11 @@
             document.getElementById("close-wallet-btn").innerText = t("closeBtn");
             document.getElementById("close-info-btn").innerText = t("closeBtn");
             document.getElementById("wallet-modal-sub").innerText = t("walletModalSub");
-            document.getElementById("verify-wallet-btn").innerText = verified ? t("verified01Ton") : t("verify01Ton");
+            const verifyBtn = document.getElementById("verify-wallet-btn");
+            if (verifyBtn) {
+                verifyBtn.innerText = verified ? t("verified01Ton") : t("verify01Ton");
+                verifyBtn.disabled = verified;
+            }
             document.getElementById("wallet-sync-title").innerText = t("walletSyncTitle");
             document.getElementById("wallet-sync-desc").innerText = t("walletSyncDesc");
             document.getElementById("check-onchain-btn").innerText = isCheckingOnchain ? t("checkingOnchainBtn") : t("checkOnchainBtn");
