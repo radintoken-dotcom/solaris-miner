@@ -1994,6 +1994,38 @@
         const WALLET_VERIFY_STATE_STORAGE_KEY = "solaris_wallet_verify_state_v1";
         const HOLD_TIERS_STORAGE_KEY = "solaris_claimed_hold_tiers_v1";
         const MINING_CYCLE_STORAGE_KEY = "solaris_mining_cycle_v1";
+        const WALLET_BINDING_STORAGE_KEY = "solaris_user_wallet_binding_v1";
+
+        function getWalletBindings() {
+            try {
+                const raw = localStorage.getItem(WALLET_BINDING_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return parsed && typeof parsed === "object" ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveWalletBinding(tgId, walletAddr) {
+            const uid = String(tgId || "").trim();
+            const addr = formatTonAddressToUQ(walletAddr || "");
+            if (!uid || !addr) return;
+            const map = getWalletBindings();
+            map[uid] = addr;
+            try {
+                localStorage.setItem(WALLET_BINDING_STORAGE_KEY, JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function findWalletOwnerTgId(walletAddr) {
+            const addr = formatTonAddressToUQ(walletAddr || "");
+            if (!addr) return "";
+            const map = getWalletBindings();
+            for (const [uid, boundAddr] of Object.entries(map)) {
+                if (formatTonAddressToUQ(boundAddr) === addr) return uid;
+            }
+            return "";
+        }
 
         function getActiveUserScopeId() {
             const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
@@ -2247,7 +2279,6 @@
             } catch (e) {}
         }
 
-        /* اصلاح: ذخیره تسک‌های هولد فقط برای همین کاربر و فقط وقتی هولد واقعی در همان لحظه تایید شده */
         function readPersistedHoldTiers(tgId) {
             const id = String(tgId || state.telegramId || "guest_default");
             try {
@@ -2350,7 +2381,6 @@
             }
         }
 
-        /* اصلاح: CloudStorage فقط با uid دقیق کاربر همگام می‌شود و هرگز hold یا completedTasks را بدون هولد واقعی تزریق نمی‌کند */
         function hydrateCoreStateFromCloud(callback) {
             const cloud = getTgCloudStorage();
             if (!cloud || !state.telegramId) {
@@ -2930,6 +2960,93 @@
         let state = createDefaultState("guest_default", "mohammad", "");
         let isSpinningWheel = false;
 
+        async function handleWalletStatusChange(wallet) {
+            const rawAddr = wallet?.account?.address || "";
+            const nextAddr = formatTonAddressToUQ(rawAddr);
+            const currentUid = String(state.telegramId || "guest_default");
+
+            if (!wallet || !nextAddr) {
+                state.walletHold = 0;
+                state.onchainHoldSyncedWallet = "";
+                state.lastWalletAddress = "";
+                state.isVerifiedWallet = false;
+                state.walletVerifyStatus = "none";
+                state.completedTasks = (state.completedTasks || []).filter(id => id !== "buy_slr");
+                state.lastTick = Date.now();
+                syncHoldCrewUnlocks();
+                saveState(true);
+                renderAll();
+                elevateTonConnectModal();
+                return;
+            }
+
+            // جلوگیری از اتصال یک کیف‌پول واحد به چند اکانت تلگرام مختلف
+            const ownerUid = findWalletOwnerTgId(nextAddr);
+            if (ownerUid && ownerUid !== currentUid) {
+                try { await tonConnectUI.disconnect(); } catch (e) {}
+                state.walletHold = 0;
+                state.onchainHoldSyncedWallet = "";
+                state.lastWalletAddress = "";
+                state.isVerifiedWallet = false;
+                state.walletVerifyStatus = "none";
+                state.completedTasks = (state.completedTasks || []).filter(id => id !== "buy_slr");
+                syncHoldCrewUnlocks();
+                saveState(true);
+                renderAll();
+                showTransientMessage(
+                    state.lang === "fa"
+                        ? "⚠️ این کیف‌پول قبلاً به اکانت تلگرام دیگری متصل شده است. لطفاً ولت جداگانه وصل کنید."
+                        : "⚠️ This wallet is already bound to another Telegram account. Connect a separate wallet.",
+                    3600
+                );
+                return;
+            }
+
+            const bindings = getWalletBindings();
+            if (bindings[currentUid] && formatTonAddressToUQ(bindings[currentUid]) !== nextAddr) {
+                try { await tonConnectUI.disconnect(); } catch (e) {}
+                state.walletHold = 0;
+                state.onchainHoldSyncedWallet = "";
+                state.isVerifiedWallet = false;
+                state.walletVerifyStatus = "none";
+                saveState(true);
+                renderAll();
+                showTransientMessage(
+                    state.lang === "fa"
+                        ? "⚠️ این اکانت قبلاً کیف‌پول دیگری ثبت کرده است."
+                        : "⚠️ This account already has a different wallet bound.",
+                    3400
+                );
+                return;
+            }
+
+            saveWalletBinding(currentUid, nextAddr);
+
+            if (state.lastWalletAddress && formatTonAddressToUQ(state.lastWalletAddress) !== nextAddr) {
+                state.walletHold = 0;
+                state.onchainHoldSyncedWallet = "";
+                state.completedTasks = (state.completedTasks || []).filter(id => id !== "buy_slr");
+            }
+            state.lastWalletAddress = nextAddr;
+            const rec = readPersistedVerifyRecord(currentUid, nextAddr);
+            if (rec.status === "verified") {
+                state.isVerifiedWallet = true;
+                state.walletVerifyStatus = "verified";
+                ensureMiningCycleInitialized();
+            } else if (rec.status === "pending") {
+                state.walletVerifyStatus = "pending";
+            } else {
+                state.isVerifiedWallet = false;
+                state.walletVerifyStatus = "none";
+            }
+            state.lastTick = Date.now();
+            syncHoldCrewUnlocks();
+            saveState();
+            await fetchRealOnchainSlrHold(true);
+            renderAll();
+            elevateTonConnectModal();
+        }
+
         function readPersistedDailyReward() {
             let parsed = null;
             try {
@@ -3204,45 +3321,7 @@
             ensureAppReady();
 
             tonConnectUI.uiOptions = { buttonRootId: "ton-connect-button-container" };
-            tonConnectUI.onStatusChange(async (wallet) => {
-                const rawAddr = wallet?.account?.address || "";
-                const nextAddr = formatTonAddressToUQ(rawAddr);
-                if (!wallet || !nextAddr) {
-                    state.walletHold = 0;
-                    state.onchainHoldSyncedWallet = "";
-                    state.lastWalletAddress = "";
-                    state.isVerifiedWallet = false;
-                    state.walletVerifyStatus = "none";
-                    state.completedTasks = (state.completedTasks || []).filter(id => id !== "buy_slr");
-                    state.lastTick = Date.now();
-                    syncHoldCrewUnlocks();
-                    saveState(true);
-                } else {
-                    if (state.lastWalletAddress && formatTonAddressToUQ(state.lastWalletAddress) !== nextAddr) {
-                        state.walletHold = 0;
-                        state.onchainHoldSyncedWallet = "";
-                        state.completedTasks = (state.completedTasks || []).filter(id => id !== "buy_slr");
-                    }
-                    state.lastWalletAddress = nextAddr;
-                    const rec = readPersistedVerifyRecord(state.telegramId, nextAddr);
-                    if (rec.status === "verified") {
-                        state.isVerifiedWallet = true;
-                        state.walletVerifyStatus = "verified";
-                        ensureMiningCycleInitialized();
-                    } else if (rec.status === "pending") {
-                        state.walletVerifyStatus = "pending";
-                    } else {
-                        state.isVerifiedWallet = false;
-                        state.walletVerifyStatus = "none";
-                    }
-                    state.lastTick = Date.now();
-                    syncHoldCrewUnlocks();
-                    saveState();
-                    await fetchRealOnchainSlrHold(true);
-                }
-                renderAll();
-                elevateTonConnectModal();
-            });
+            tonConnectUI.onStatusChange(handleWalletStatusChange);
 
             reNormalizeAllSavedAddresses();
             syncHoldCrewUnlocks();
@@ -3250,7 +3329,7 @@
             renderAll();
             drawChartCanvas();
             if (tonConnectUI.connected && tonConnectUI.account?.address) {
-                fetchRealOnchainSlrHold(true);
+                handleWalletStatusChange({ account: tonConnectUI.account });
             }
             fetchSlrMarketData(true);
             setInterval(() => fetchSlrMarketData(true), 25000);
@@ -3886,7 +3965,8 @@
 
             const connectedNow = isWalletActuallyConnected();
             const currentAddr = connectedNow ? getExactConnectedWalletAddress() : "";
-            if (!connectedNow) {
+            const ownerUid = currentAddr ? findWalletOwnerTgId(currentAddr) : "";
+            if (!connectedNow || (ownerUid && ownerUid !== uid)) {
                 state.walletHold = 0;
                 state.onchainHoldSyncedWallet = "";
                 state.isVerifiedWallet = false;
@@ -4417,7 +4497,6 @@
             }
         }
 
-        /* اصلاح اصلی: بررسی واقعی اتصال Tonkeeper + تایید ولت + استعلام آن‌چین همین ولت قبل از Claim تسک‌های هولد */
         async function claimHoldTier(target) {
             const tier = holdTiers.find(x => x.target === target);
             if (!tier) return;
