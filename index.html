@@ -1962,6 +1962,7 @@
 
         const TEST_MODE = false;
         let splashDismissed = false;
+        let isVerifyingWallet = false;
 
         function formatNum(val) {
             const locale = state.lang === "fa" ? "fa-IR" : "en-US";
@@ -2130,8 +2131,11 @@
                 if (!raw) return false;
                 const map = JSON.parse(raw);
                 if (!map || typeof map !== "object") return false;
-                const key = makeVerifyKey(tgId, walletAddr);
-                if (map[key] === true) return true;
+                const normAddr = formatTonAddressToUQ(walletAddr || "");
+                if (normAddr) {
+                    const key = makeVerifyKey(tgId, normAddr);
+                    if (map[key] === true) return true;
+                }
                 if (tgId && map[`tg:${String(tgId)}`] === true) return true;
                 return Object.keys(map).some(k => k.startsWith(`${String(tgId || "anon")}::`) && map[k] === true);
             } catch (e) {
@@ -2141,15 +2145,17 @@
 
         function persistVerifiedWallet(verified, walletAddr = "") {
             const isVer = !!verified;
-            state.isVerifiedWallet = isVer;
+            if (isVer) state.isVerifiedWallet = true;
             const addr = formatTonAddressToUQ(walletAddr || getExactConnectedWalletAddress() || state.lastWalletAddress || "");
             if (addr) state.lastWalletAddress = addr;
             try {
                 const raw = localStorage.getItem(VERIFIED_WALLET_STORAGE_KEY);
                 const map = raw ? JSON.parse(raw) : {};
                 if (isVer) {
-                    const key = makeVerifyKey(state.telegramId, addr);
-                    map[key] = true;
+                    if (addr) {
+                        const key = makeVerifyKey(state.telegramId, addr);
+                        map[key] = true;
+                    }
                     if (state.telegramId) map[`tg:${String(state.telegramId)}`] = true;
                 }
                 localStorage.setItem(VERIFIED_WALLET_STORAGE_KEY, JSON.stringify(map));
@@ -2259,6 +2265,7 @@
             closeBtn: "Close ✕",
             walletModalSub: "Verify (0.1 TON) + Hold 5,000 SLR + Balance 20,000 SLR",
             verify01Ton: "Verify Wallet with 0.1 TON",
+            verifying01Ton: "⏳ Verifying 0.1 TON...",
             verified01Ton: "✅ Wallet Verified (0.1 TON)",
             walletSyncTitle: "Real On-Chain SLR Hold Verification",
             walletSyncDesc: "Tracks only SLR contract balance in your connected TON wallet.",
@@ -2405,6 +2412,7 @@
                 closeBtn: "بستن ✕",
                 walletModalSub: "تایید ولت (0.1 TON) + هولد 5,000 SLR + موجودی 20,000 SLR",
                 verify01Ton: "تایید ولت با 0.1 TON",
+                verifying01Ton: "⏳ در حال تایید 0.1 TON...",
                 verified01Ton: "✅ ولت تایید شد (0.1 TON)",
                 walletSyncTitle: "استعلام واقعی موجودی همین توکن در بلاکچین",
                 walletSyncDesc: "فقط موجودی قرارداد جدید SLR در کیف‌پول متصل بررسی می‌شود و هیچ توکن دیگری لحاظ نمی‌شود.",
@@ -2891,7 +2899,7 @@
                     }
                     state.lastWalletAddress = nextAddr;
                     if (readPersistedVerifiedWallet(state.telegramId, nextAddr)) {
-                        state.isVerifiedWallet = true;
+                        persistVerifiedWallet(true, nextAddr);
                     }
                     syncHoldCrewUnlocks();
                     saveState();
@@ -3434,6 +3442,7 @@
         }
 
         function loadState() {
+            const prevVerified = !!state.isVerifiedWallet;
             const raw = localStorage.getItem("solaris_empire_slr_state_v1");
             if (raw) {
                 try {
@@ -3453,8 +3462,8 @@
             state.lastDailyClaim = dailyInfo.lastDailyClaim;
             syncDailyStreakProgress();
 
-            if (readPersistedVerifiedWallet(state.telegramId, state.lastWalletAddress)) {
-                state.isVerifiedWallet = true;
+            if (prevVerified || readPersistedVerifiedWallet(state.telegramId, state.lastWalletAddress)) {
+                persistVerifiedWallet(true, state.lastWalletAddress);
             }
 
             if (state.photoUrl && String(state.photoUrl).includes("dicebear.com")) state.photoUrl = "";
@@ -3709,8 +3718,11 @@
         }
 
         async function verifyWalletWith01Ton() {
-            if (state.isVerifiedWallet || readPersistedVerifiedWallet(state.telegramId, getExactConnectedWalletAddress())) {
-                persistVerifiedWallet(true, getExactConnectedWalletAddress());
+            if (isVerifyingWallet) return;
+            const txAddr = getExactConnectedWalletAddress();
+
+            if (state.isVerifiedWallet || readPersistedVerifiedWallet(state.telegramId, txAddr)) {
+                persistVerifiedWallet(true, txAddr);
                 saveState();
                 renderAll();
                 showTransientMessage(
@@ -3720,19 +3732,26 @@
                 );
                 return;
             }
-            if (!tonConnectUI.connected) {
+            if (!tonConnectUI.connected || !txAddr) {
                 showTransientMessage(t("toastConnectWalletFirst"));
                 return;
             }
+
+            isVerifyingWallet = true;
+            renderAll();
+
             const nanoTon = Math.floor(WALLET_VERIFY_TON * 1e9).toString();
             try {
                 const res = await tonConnectUI.sendTransaction({
                     validUntil: Math.floor(Date.now() / 1000) + 600,
                     messages: [{ address: recipientWalletAddress, amount: nanoTon }]
                 });
-                if (res) {
-                    const txAddr = getExactConnectedWalletAddress();
-                    persistVerifiedWallet(true, txAddr);
+                if (res && (res.boc || Object.keys(res).length > 0)) {
+                    const finalAddr = getExactConnectedWalletAddress() || txAddr;
+                    persistVerifiedWallet(true, finalAddr);
+                    if (res.boc) {
+                        state.lastTxHash = String(res.boc).slice(0, 64);
+                    }
                     state.lastTick = Date.now();
                     await fetchRealOnchainSlrHold(true);
                     syncHoldCrewUnlocks();
@@ -3746,6 +3765,9 @@
                 }
             } catch (err) {
                 showTransientMessage(state.lang === "fa" ? "❌ تراکنش تایید ولت لغو یا ناموفق بود." : "❌ Wallet verification transaction cancelled or failed.");
+            } finally {
+                isVerifyingWallet = false;
+                renderAll();
             }
         }
 
@@ -4332,8 +4354,13 @@
             document.getElementById("wallet-modal-sub").innerText = t("walletModalSub");
             const verifyBtn = document.getElementById("verify-wallet-btn");
             if (verifyBtn) {
-                verifyBtn.innerText = verified ? t("verified01Ton") : t("verify01Ton");
-                verifyBtn.disabled = verified;
+                if (isVerifyingWallet) {
+                    verifyBtn.innerText = t("verifying01Ton");
+                    verifyBtn.disabled = true;
+                } else {
+                    verifyBtn.innerText = verified ? t("verified01Ton") : t("verify01Ton");
+                    verifyBtn.disabled = verified;
+                }
             }
             document.getElementById("wallet-sync-title").innerText = t("walletSyncTitle");
             document.getElementById("wallet-sync-desc").innerText = t("walletSyncDesc");
