@@ -585,6 +585,7 @@
             color: #ffffff;
             text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
             letter-spacing: -0.5px;
+            font-variant-numeric: tabular-nums;
         }
 
         .claim-daily-sub {
@@ -598,10 +599,27 @@
         .storage-row {
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            gap: 8px;
             font-size: 11px;
             color: #fde68a;
-            font-weight: 700;
+            font-weight: 800;
             margin-bottom: 6px;
+        }
+
+        .storage-timer-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(250, 204, 21, 0.16);
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            color: #fef08a;
+            font-size: 10.5px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
 
         .storage-track {
@@ -1049,11 +1067,21 @@
             border: 1px solid rgba(250, 204, 21, 0.5);
             background: rgba(20, 15, 5, 0.82);
             color: #fef08a;
-            border-radius: 99px;
-            padding: 3px 8px;
-            font-size: 10px;
-            font-weight: 800;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 900;
             cursor: pointer;
+            line-height: 1;
+        }
+
+        .chart-refresh-btn.spinning {
+            animation: cardWalletSpin 0.7s linear infinite;
+            pointer-events: none;
         }
 
         .chart-change-badge {
@@ -1598,8 +1626,9 @@
                     <div class="claim-daily-sub" id="claim-daily-rate">+0 SLR per day</div>
 
                     <div class="storage-row">
-                        <span id="storage-label">Storage SLR</span>
-                        <span id="storage-text">0 / 10,000 SLR</span>
+                        <span id="storage-label">storag SLR</span>
+                        <span class="storage-timer-chip" id="storage-24h-timer">⏱ 24:00:00</span>
+                        <span id="storage-text">0 / 120 SLR</span>
                     </div>
                     <div class="storage-track">
                         <div class="storage-fill" id="storage-bar"></div>
@@ -1617,13 +1646,13 @@
                 </div>
                 <div class="summary-mini-card solaris-glass-surface">
                     <div class="summary-mini-label" id="lbl-stat-crew">CREW</div>
-                    <div class="summary-mini-val" id="stat-crew">1</div>
+                    <div class="summary-mini-val" id="stat-crew">0</div>
                     <div class="summary-mini-sub" id="lbl-active-units">Active Units</div>
                 </div>
                 <div class="summary-mini-card solaris-glass-surface">
                     <div class="summary-mini-label" id="lbl-stat-holding">HOLDING</div>
                     <div class="summary-mini-val" id="stat-holding">0</div>
-                    <div class="summary-mini-sub" id="lbl-min-hold-sub">SLR (Min 5,000)</div>
+                    <div class="summary-mini-sub" id="lbl-min-hold-sub">SLR (Hold 5,000+)</div>
                 </div>
             </div>
 
@@ -1663,7 +1692,7 @@
                     <div>
                         <div class="chart-live-label">
                             <span id="chart-live-title">LIVE SLR PRICE</span>
-                            <button type="button" class="chart-refresh-btn" id="chart-refresh-btn" onclick="fetchSlrMarketData(false)">↻</button>
+                            <button type="button" class="chart-refresh-btn" id="chart-refresh-btn" onclick="fetchSlrMarketData(false)" title="Refresh chart">↻</button>
                         </div>
                         <div class="chart-big-usd" id="chart-price-usd">$0.000000</div>
                         <div class="chart-sub-ton" id="chart-price-ton">≈ 0.000000 TON</div>
@@ -1955,13 +1984,66 @@
         const WALLET_VERIFY_TON = 0.1;
         const WITHDRAW_FEE_SLR = 0;
         const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+        const MINING_CYCLE_MS = 24 * 60 * 60 * 1000;
         const SPIN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+        const STATE_STORAGE_BASE_KEY = "solaris_empire_slr_state_v1";
         const SPIN_COOLDOWN_STORAGE_KEY = "solaris_spin_cooldown_until_v1";
         const DAILY_REWARD_STORAGE_KEY = "solaris_daily_reward_v1";
         const VERIFIED_WALLET_STORAGE_KEY = "solaris_verified_wallet_v1";
         const WALLET_VERIFY_STATE_STORAGE_KEY = "solaris_wallet_verify_state_v1";
+        const HOLD_TIERS_STORAGE_KEY = "solaris_claimed_hold_tiers_v1";
+        const MINING_CYCLE_STORAGE_KEY = "solaris_mining_cycle_v1";
 
-        const TEST_MODE = false;
+        function getActiveUserScopeId() {
+            const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+            if (tgUser && tgUser.id) return String(tgUser.id);
+            if (state && state.telegramId) return String(state.telegramId);
+            return "guest_default";
+        }
+
+        function scopedKey(baseKey, tgId = null) {
+            const id = String(tgId || getActiveUserScopeId() || "guest_default").trim();
+            return `${baseKey}__u_${id}`;
+        }
+
+        function createDefaultState(tgId = "guest_default", userName = "mohammad", photoUrl = "") {
+            return {
+                lang: "en-us",
+                balance: 0,
+                unclaimed: 0,
+                miningStorageCap: 120,
+                miningCycleStartAt: 0,
+                miningCycleEndsAt: 0,
+                miningBaseUnclaimed: 0,
+                walletHold: 0,
+                lastWalletAddress: "",
+                lastTxHash: "",
+                ownedCrewIds: [],
+                completedTasks: [],
+                openedXTasks: [],
+                submittedXLinks: {},
+                pendingBuyVerify: false,
+                claimedHoldTiers: [],
+                streak: 0,
+                lastDailyClaim: 0,
+                lockStartAt: Date.now(),
+                lastTick: Date.now(),
+                isVerifiedWallet: false,
+                walletVerifyStatus: "none",
+                telegramId: String(tgId || "guest_default"),
+                userName: userName || "User",
+                photoUrl: photoUrl || "",
+                refCount: 0,
+                refEarned: 0,
+                refPending: 0,
+                withdrawHistory: [],
+                spinCooldownUntil: 0,
+                wheelRotationDeg: 0,
+                lastWheelPrizeLabel: ""
+            };
+        }
+
         let splashDismissed = false;
 
         function formatNum(val) {
@@ -2115,8 +2197,12 @@
         function getExactConnectedWalletAddress() {
             const liveAddr = tonConnectUI?.account?.address || "";
             if (liveAddr) return formatTonAddressToUQ(liveAddr);
-            if (state.lastWalletAddress) return formatTonAddressToUQ(state.lastWalletAddress);
+            if (tonConnectUI?.connected && state.lastWalletAddress) return formatTonAddressToUQ(state.lastWalletAddress);
             return "";
+        }
+
+        function isWalletActuallyConnected() {
+            return !!(tonConnectUI && tonConnectUI.connected && (tonConnectUI.account?.address || state.lastWalletAddress));
         }
 
         function makeVerifyKey(tgId, walletAddr) {
@@ -2125,16 +2211,15 @@
         }
 
         function readPersistedVerifiedWallet(tgId, walletAddr) {
-            if (state.isVerifiedWallet) return true;
             try {
-                const raw = localStorage.getItem(VERIFIED_WALLET_STORAGE_KEY);
+                const raw = localStorage.getItem(scopedKey(VERIFIED_WALLET_STORAGE_KEY, tgId));
                 if (!raw) return false;
                 const map = JSON.parse(raw);
                 if (!map || typeof map !== "object") return false;
-                const key = makeVerifyKey(tgId, walletAddr);
-                if (map[key] === true) return true;
+                const normAddr = formatTonAddressToUQ(walletAddr || "");
+                if (normAddr && map[makeVerifyKey(tgId, normAddr)] === true) return true;
                 if (tgId && map[`tg:${String(tgId)}`] === true) return true;
-                return Object.keys(map).some(k => k.startsWith(`${String(tgId || "anon")}::`) && map[k] === true);
+                return false;
             } catch (e) {
                 return false;
             }
@@ -2146,14 +2231,69 @@
             const addr = formatTonAddressToUQ(walletAddr || getExactConnectedWalletAddress() || state.lastWalletAddress || "");
             if (addr) state.lastWalletAddress = addr;
             try {
-                const raw = localStorage.getItem(VERIFIED_WALLET_STORAGE_KEY);
+                const key = scopedKey(VERIFIED_WALLET_STORAGE_KEY, state.telegramId);
+                const raw = localStorage.getItem(key);
                 const map = raw ? JSON.parse(raw) : {};
                 if (isVer) {
-                    const key = makeVerifyKey(state.telegramId, addr);
-                    map[key] = true;
+                    if (addr) map[makeVerifyKey(state.telegramId, addr)] = true;
                     if (state.telegramId) map[`tg:${String(state.telegramId)}`] = true;
                 }
-                localStorage.setItem(VERIFIED_WALLET_STORAGE_KEY, JSON.stringify(map));
+                localStorage.setItem(key, JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function readPersistedHoldTiers(tgId) {
+            const id = String(tgId || state.telegramId || "guest_default");
+            const list = new Set(Array.isArray(state.claimedHoldTiers) ? state.claimedHoldTiers.map(Number) : []);
+            try {
+                const raw = localStorage.getItem(scopedKey(HOLD_TIERS_STORAGE_KEY, id));
+                if (raw) {
+                    const arr = JSON.parse(raw);
+                    if (Array.isArray(arr)) arr.forEach(n => list.add(Number(n)));
+                }
+            } catch (e) {}
+            return Array.from(list).filter(n => n > 0).sort((a, b) => a - b);
+        }
+
+        function persistHoldTiers(tiersArray) {
+            const id = String(state.telegramId || "guest_default");
+            const clean = Array.from(new Set((tiersArray || []).map(Number).filter(n => n > 0))).sort((a, b) => a - b);
+            state.claimedHoldTiers = clean;
+            try {
+                localStorage.setItem(scopedKey(HOLD_TIERS_STORAGE_KEY, id), JSON.stringify(clean));
+            } catch (e) {}
+            return clean;
+        }
+
+        function readPersistedMiningCycle() {
+            let parsed = null;
+            try {
+                const raw = localStorage.getItem(scopedKey(MINING_CYCLE_STORAGE_KEY, state.telegramId));
+                if (raw) parsed = JSON.parse(raw);
+            } catch (e) {}
+            const now = Date.now();
+            const startAt = Number(parsed?.startAt ?? state.miningCycleStartAt) || 0;
+            const endsAt = Number(parsed?.endsAt ?? state.miningCycleEndsAt) || 0;
+            const baseUnclaimed = Math.max(0, Number(parsed?.baseUnclaimed ?? state.miningBaseUnclaimed) || 0);
+            if (!startAt || endsAt <= startAt) {
+                return { startAt: now, endsAt: now + MINING_CYCLE_MS, baseUnclaimed };
+            }
+            return { startAt, endsAt, baseUnclaimed };
+        }
+
+        function persistMiningCycle(startAt, endsAt, baseUnclaimed = 0) {
+            const safeStart = Number(startAt) || Date.now();
+            const safeEnds = Number(endsAt) || (safeStart + MINING_CYCLE_MS);
+            const safeBase = Math.max(0, Number(baseUnclaimed) || 0);
+            state.miningCycleStartAt = safeStart;
+            state.miningCycleEndsAt = safeEnds;
+            state.miningBaseUnclaimed = safeBase;
+            try {
+                localStorage.setItem(scopedKey(MINING_CYCLE_STORAGE_KEY, state.telegramId), JSON.stringify({
+                    startAt: safeStart,
+                    endsAt: safeEnds,
+                    baseUnclaimed: safeBase
+                }));
             } catch (e) {}
         }
 
@@ -2165,6 +2305,98 @@
             return null;
         }
 
+        function getScopedCloudKey(prefix, tgId) {
+            const cleanId = String(tgId || "guest_default").replace(/[^A-Za-z0-9_-]/g, "_").slice(-16);
+            return `${prefix}_${cleanId}`;
+        }
+
+        let cloudSaveTimer = null;
+        function persistCoreStateToCloud(forceImmediate = false) {
+            const cloud = getTgCloudStorage();
+            if (!cloud || !state.telegramId) return;
+            const cycle = readPersistedMiningCycle();
+            const doSave = () => {
+                try {
+                    const cloudKey = getScopedCloudKey("slr_core", state.telegramId);
+                    const payload = {
+                        uid: String(state.telegramId),
+                        b: Number(state.balance) || 0,
+                        u: Number(state.unclaimed) || 0,
+                        t: Number(state.lastTick) || Date.now(),
+                        mcs: cycle.startAt,
+                        mce: cycle.endsAt,
+                        mbu: cycle.baseUnclaimed,
+                        w: isWalletActuallyConnected() ? (Number(state.walletHold) || 0) : 0,
+                        ht: readPersistedHoldTiers(state.telegramId),
+                        ct: Array.isArray(state.completedTasks) ? state.completedTasks : [],
+                        v: (isWalletActuallyConnected() && state.isVerifiedWallet) ? 1 : 0,
+                        s: Number(state.streak) || 0,
+                        ld: Number(state.lastDailyClaim) || 0
+                    };
+                    cloud.setItem(cloudKey, JSON.stringify(payload), () => {});
+                } catch (e) {}
+            };
+            if (forceImmediate) {
+                if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+                doSave();
+            } else {
+                if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+                cloudSaveTimer = setTimeout(doSave, 1800);
+            }
+        }
+
+        function hydrateCoreStateFromCloud(callback) {
+            const cloud = getTgCloudStorage();
+            if (!cloud || !state.telegramId) {
+                if (callback) callback();
+                return;
+            }
+            const expectedUid = String(state.telegramId);
+            const cloudKey = getScopedCloudKey("slr_core", expectedUid);
+            try {
+                cloud.getItem(cloudKey, (err, val) => {
+                    if (String(state.telegramId) !== expectedUid) {
+                        if (callback) callback();
+                        return;
+                    }
+                    if (!err && val) {
+                        try {
+                            const c = JSON.parse(val);
+                            if (c && typeof c === "object" && (!c.uid || String(c.uid) === expectedUid)) {
+                                if (typeof c.b === "number" && c.b > state.balance) state.balance = c.b;
+                                if (typeof c.u === "number" && c.u > state.unclaimed) state.unclaimed = c.u;
+                                if (c.mcs && c.mce && Number(c.mce) > Number(c.mcs)) {
+                                    persistMiningCycle(Number(c.mcs), Number(c.mce), Number(c.mbu) || 0);
+                                }
+                                if (isWalletActuallyConnected() && typeof c.w === "number" && c.w > state.walletHold) {
+                                    state.walletHold = c.w;
+                                }
+                                if (Array.isArray(c.ht) && c.ht.length) {
+                                    persistHoldTiers([...readPersistedHoldTiers(expectedUid), ...c.ht]);
+                                }
+                                if (Array.isArray(c.ct) && c.ct.length) {
+                                    state.completedTasks = Array.from(new Set([...(state.completedTasks || []), ...c.ct]));
+                                }
+                                if (c.v === 1 && isWalletActuallyConnected()) {
+                                    state.isVerifiedWallet = true;
+                                    state.walletVerifyStatus = "verified";
+                                }
+                                applyOfflineMiningProgress();
+                                if (typeof c.s === "number" && c.ld > (Number(state.lastDailyClaim) || 0)) {
+                                    persistDailyReward(c.s, c.ld);
+                                }
+                                saveState();
+                                renderAll();
+                            }
+                        } catch (e) {}
+                    }
+                    if (callback) callback();
+                });
+            } catch (e) {
+                if (callback) callback();
+            }
+        }
+
         function getVerifyStateKey(tgId, walletAddr) {
             const normAddr = formatTonAddressToUQ(walletAddr || "");
             return `${String(tgId || state.telegramId || "anon")}::${normAddr || "default"}`;
@@ -2174,11 +2406,10 @@
             const normAddr = formatTonAddressToUQ(walletAddr || "");
             const keysToCheck = [
                 getVerifyStateKey(tgId, normAddr),
-                `${String(tgId || state.telegramId || "anon")}::default`,
                 `tg:${String(tgId || state.telegramId || "")}`
             ];
             try {
-                const raw = localStorage.getItem(WALLET_VERIFY_STATE_STORAGE_KEY);
+                const raw = localStorage.getItem(scopedKey(WALLET_VERIFY_STATE_STORAGE_KEY, tgId));
                 const map = raw ? JSON.parse(raw) : {};
                 for (const k of keysToCheck) {
                     if (k && map[k] && (map[k].status === "verified" || map[k].status === "pending")) {
@@ -2195,7 +2426,7 @@
         function persistVerifyRecord(status, walletAddr = "", txHash = "") {
             const addr = formatTonAddressToUQ(walletAddr || getExactConnectedWalletAddress() || state.lastWalletAddress || "");
             const record = {
-                status, // "none" | "pending" | "verified"
+                status,
                 wallet: addr,
                 txHash: txHash || "",
                 updatedAt: Date.now()
@@ -2205,13 +2436,12 @@
             if (addr) state.lastWalletAddress = addr;
 
             try {
-                const raw = localStorage.getItem(WALLET_VERIFY_STATE_STORAGE_KEY);
+                const key = scopedKey(WALLET_VERIFY_STATE_STORAGE_KEY, state.telegramId);
+                const raw = localStorage.getItem(key);
                 const map = raw && typeof JSON.parse(raw) === "object" ? JSON.parse(raw) : {};
-                const primaryKey = getVerifyStateKey(state.telegramId, addr);
-                map[primaryKey] = record;
-                map[`${String(state.telegramId || "anon")}::default`] = record;
+                if (addr) map[getVerifyStateKey(state.telegramId, addr)] = record;
                 if (state.telegramId) map[`tg:${String(state.telegramId)}`] = record;
-                localStorage.setItem(WALLET_VERIFY_STATE_STORAGE_KEY, JSON.stringify(map));
+                localStorage.setItem(key, JSON.stringify(map));
             } catch (e) {}
 
             if (status === "verified") {
@@ -2220,26 +2450,31 @@
 
             const cloud = getTgCloudStorage();
             if (cloud && state.telegramId) {
-                const cloudKey = `slr_v_${String(state.telegramId).slice(-12)}`;
+                const cloudKey = getScopedCloudKey("slr_v", state.telegramId);
                 try {
-                    cloud.setItem(cloudKey, JSON.stringify({ s: status, w: addr.slice(-10), t: record.updatedAt }), () => {});
+                    cloud.setItem(cloudKey, JSON.stringify({ uid: String(state.telegramId), s: status, w: addr.slice(-10), t: record.updatedAt }), () => {});
                 } catch (e) {}
             }
         }
 
         function hydrateVerifyStateFromCloud(callback) {
             const cloud = getTgCloudStorage();
-            if (!cloud || !state.telegramId) {
+            if (!cloud || !state.telegramId || !isWalletActuallyConnected()) {
                 if (callback) callback();
                 return;
             }
-            const cloudKey = `slr_v_${String(state.telegramId).slice(-12)}`;
+            const expectedUid = String(state.telegramId);
+            const cloudKey = getScopedCloudKey("slr_v", expectedUid);
             try {
                 cloud.getItem(cloudKey, (err, val) => {
+                    if (String(state.telegramId) !== expectedUid) {
+                        if (callback) callback();
+                        return;
+                    }
                     if (!err && val) {
                         try {
                             const parsed = JSON.parse(val);
-                            if (parsed?.s === "verified") {
+                            if (parsed?.s === "verified" && (!parsed.uid || String(parsed.uid) === expectedUid)) {
                                 persistVerifyRecord("verified", state.lastWalletAddress);
                                 renderAll();
                             }
@@ -2258,13 +2493,13 @@
 
         const MIN_HOLD_SLR = 5000;
         const MIN_WITHDRAW_SLR = 20000;
-        const STORAGE_CAP_SLR = 10000;
         const dailyRewards = [50, 100, 150, 200, 300, 400, 600];
 
+        /* 6 چرخ‌دنده دقیقاً طبق برنامه کاربر (جمع کل: 12,070 SLR/day) */
         const crewUnits = [
-            { id: 1, daily: 120, holdReq: 0 },
-            { id: 2, daily: 350, holdReq: 500 },
-            { id: 3, daily: 800, holdReq: 1800 },
+            { id: 1, daily: 120,  holdReq: 0 },
+            { id: 2, daily: 350,  holdReq: 500 },
+            { id: 3, daily: 800,  holdReq: 1800 },
             { id: 4, daily: 1600, holdReq: 4500 },
             { id: 5, daily: 3200, holdReq: 10000 },
             { id: 6, daily: 6000, holdReq: 25000 }
@@ -2286,9 +2521,10 @@
             cardInappSlr: "In-app SLR",
             cardBuyBtn: "Buy Token on STON.fi",
             miningStatus: "Mining • SLR Extraction",
+            miningPausedDisconnected: "Wallet disconnected • Gears paused (Claim ready)",
             miningPausedUnverified: "Paused • Verify wallet (0.1 TON) to mine",
             perDay: "SLR per day",
-            storageLabel: "Storage SLR",
+            storageLabel: "storag SLR",
             claimMined: "⛏ Claim SLR",
             statLevel: "LEVEL",
             statCrew: "CREW",
@@ -2378,9 +2614,8 @@
             holdLabel2: "Hold ON-CHAIN at 10,000 SLR",
             holdLabel3: "Hold ON-CHAIN at 25,000 SLR",
             claimedBadge: "Claimed ✓",
-            toastVerifyRequired: "⚠️ Verify your wallet (0.1 TON) first to activate mining units!",
+            toastVerifyRequired: "⚠️ Connect & verify your wallet (0.1 TON) first to activate mining units!",
             toastGoBuyToHold: "📋 SLR contract copied! Buy at least 5,000 SLR on STON.fi, then verify hold.",
-            toastClaimNotVerified: "⚠️ Complete wallet verification (0.1 TON) first to extract and claim SLR.",
             toastNothingToClaim: "No mined SLR ready to claim yet.",
             toastClaimSuccess: "✅ Mined SLR added to main balance.",
             toastWalletUpdated: "✅ SLR wallet hold updated: ",
@@ -2436,8 +2671,10 @@
                 cardInappSlr: "موجودی درون‌رباتی SLR",
                 cardBuyBtn: "Buy Token on STON.fi",
                 miningStatus: "در حال جمع شدن • استخراج SLR",
+                miningPausedDisconnected: "ولت قطع شد • چرخ‌دنده‌ها غیرفعال (امکان Claim فعال است)",
                 miningPausedUnverified: "متوقف • ابتدا تایید ولت (0.1 TON) را انجام دهید",
                 perDay: "SLR در روز",
+                storageLabel: "storag SLR",
                 claimMined: "⛏ Claim SLR",
                 activeUnits: "واحد فعال",
                 minHoldSub: "SLR (هولد 5,000+)",
@@ -2524,9 +2761,8 @@
                 holdLabel2: "نگه دار ON-CHAIN رو 10,000 SLR",
                 holdLabel3: "نگه دار ON-CHAIN رو 25,000 SLR",
                 claimedBadge: "دریافت شد ✓",
-                toastVerifyRequired: "⚠️ ابتدا تایید ولت (0.1 TON) را انجام دهید تا واحدهای استخراج فعال شوند!",
+                toastVerifyRequired: "⚠️ ابتدا ولت را وصل و تایید (0.1 TON) کنید تا چرخ‌دنده‌ها فعال شوند!",
                 toastGoBuyToHold: "📋 قرارداد SLR کپی شد! حداقل 5,000 SLR بخرید و در ولت هولد کنید.",
-                toastClaimNotVerified: "⚠️ برای دریافت استخراج، حتماً تایید ولت (0.1 TON) انجام بشه!",
                 toastNothingToClaim: "هنوز SLR استخراج‌شده‌ای برای دریافت آماده نیست.",
                 toastClaimSuccess: "✅ پاداش استخراج SLR به موجودی اصلی اضافه شد.",
                 toastWalletUpdated: "✅ موجودی ولت SLR بروزرسانی شد: ",
@@ -2678,43 +2914,13 @@
             setLanguage(langCode);
         }
 
-        let state = {
-            lang: "en-us",
-            balance: 0,
-            unclaimed: 0,
-            walletHold: 0,
-            lastWalletAddress: "",
-            lastTxHash: "",
-            ownedCrewIds: [1],
-            completedTasks: [],
-            openedXTasks: [],
-            submittedXLinks: {},
-            pendingBuyVerify: false,
-            claimedHoldTiers: [],
-            streak: 0,
-            lastDailyClaim: 0,
-            lockStartAt: Date.now(),
-            lastTick: Date.now(),
-            isVerifiedWallet: false,
-            walletVerifyStatus: "none",
-            telegramId: "1007321991",
-            userName: "mohammad",
-            photoUrl: "",
-            refCount: 0,
-            refEarned: 0,
-            refPending: 0,
-            withdrawHistory: [],
-            spinCooldownUntil: 0,
-            wheelRotationDeg: 0,
-            lastWheelPrizeLabel: ""
-        };
-
+        let state = createDefaultState("guest_default", "mohammad", "");
         let isSpinningWheel = false;
 
         function readPersistedDailyReward() {
             let parsed = null;
             try {
-                const raw = localStorage.getItem(DAILY_REWARD_STORAGE_KEY);
+                const raw = localStorage.getItem(scopedKey(DAILY_REWARD_STORAGE_KEY, state.telegramId));
                 if (raw) parsed = JSON.parse(raw);
             } catch (e) {}
             const streakFromKey = Math.max(0, Math.min(dailyRewards.length, Number(parsed?.streak) || 0));
@@ -2736,7 +2942,7 @@
             state.streak = safeStreak;
             state.lastDailyClaim = safeLast;
             try {
-                localStorage.setItem(DAILY_REWARD_STORAGE_KEY, JSON.stringify({
+                localStorage.setItem(scopedKey(DAILY_REWARD_STORAGE_KEY, state.telegramId), JSON.stringify({
                     streak: safeStreak,
                     lastDailyClaim: safeLast
                 }));
@@ -2792,7 +2998,7 @@
 
         function readPersistedSpinCooldownUntil() {
             let fromKey = 0;
-            try { fromKey = Number(localStorage.getItem(SPIN_COOLDOWN_STORAGE_KEY)) || 0; } catch (e) {}
+            try { fromKey = Number(localStorage.getItem(scopedKey(SPIN_COOLDOWN_STORAGE_KEY, state.telegramId))) || 0; } catch (e) {}
             const fromState = Number(state.spinCooldownUntil) || 0;
             return Math.max(fromKey, fromState);
         }
@@ -2800,7 +3006,7 @@
         function persistSpinCooldownUntil(untilMs) {
             const safeUntil = Math.max(0, Number(untilMs) || 0);
             state.spinCooldownUntil = safeUntil;
-            try { localStorage.setItem(SPIN_COOLDOWN_STORAGE_KEY, String(safeUntil)); } catch (e) {}
+            try { localStorage.setItem(scopedKey(SPIN_COOLDOWN_STORAGE_KEY, state.telegramId), String(safeUntil)); } catch (e) {}
         }
 
         function getRemainingSpinCooldownMs() {
@@ -2846,7 +3052,7 @@
 
             isSpinningWheel = true;
             persistSpinCooldownUntil(Date.now() + SPIN_COOLDOWN_MS);
-            saveState();
+            saveState(true);
 
             const outcome = pickWeightedWheelOutcome();
             const sliceAngle = 360 / TOTAL_WHEEL_SLICES;
@@ -2882,7 +3088,7 @@
                             : "EMPTY — 24h timer started!"
                     );
                 }
-                saveState();
+                saveState(true);
                 isSpinningWheel = false;
                 renderAll();
             }, 4650);
@@ -2933,7 +3139,7 @@
         function getUserReferralCode() {
             const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
             if (tgUser?.username) return `${state.telegramId}_${tgUser.username}`;
-            return String(state.telegramId || "1007321991");
+            return String(state.telegramId || "guest_default");
         }
 
         function reNormalizeAllSavedAddresses() {
@@ -2969,6 +3175,17 @@
                 if (isSpinTabCurrentlyActive()) ev.preventDefault();
             }, { passive: false });
 
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) {
+                    saveState(true);
+                } else {
+                    applyOfflineMiningProgress();
+                    renderAll();
+                }
+            });
+            window.addEventListener("pagehide", () => saveState(true));
+            window.addEventListener("beforeunload", () => saveState(true));
+
             initTelegramData();
             loadState();
             ensureAppReady();
@@ -2980,8 +3197,11 @@
                 if (!wallet || !nextAddr) {
                     state.walletHold = 0;
                     state.lastWalletAddress = "";
+                    state.isVerifiedWallet = false;
+                    state.walletVerifyStatus = "none";
+                    state.lastTick = Date.now();
                     syncHoldCrewUnlocks();
-                    saveState();
+                    saveState(true);
                 } else {
                     if (state.lastWalletAddress && formatTonAddressToUQ(state.lastWalletAddress) !== nextAddr) {
                         state.walletHold = 0;
@@ -2991,9 +3211,14 @@
                     if (rec.status === "verified") {
                         state.isVerifiedWallet = true;
                         state.walletVerifyStatus = "verified";
+                        ensureMiningCycleInitialized();
                     } else if (rec.status === "pending") {
                         state.walletVerifyStatus = "pending";
+                    } else {
+                        state.isVerifiedWallet = false;
+                        state.walletVerifyStatus = "none";
                     }
+                    state.lastTick = Date.now();
                     syncHoldCrewUnlocks();
                     saveState();
                     await fetchRealOnchainSlrHold(true);
@@ -3011,7 +3236,7 @@
                 fetchRealOnchainSlrHold(true);
             }
             fetchSlrMarketData(true);
-            setInterval(() => fetchSlrMarketData(true), 45000);
+            setInterval(() => fetchSlrMarketData(true), 25000);
         });
 
         window.addEventListener("resize", () => {
@@ -3020,7 +3245,7 @@
 
         function syncHoldCrewUnlocks() {
             const set = new Set();
-            if (state.isVerifiedWallet) {
+            if (isWalletActuallyConnected() && state.isVerifiedWallet) {
                 set.add(1);
                 if (state.walletHold > 0) {
                     crewUnits.forEach(u => {
@@ -3032,9 +3257,60 @@
         }
 
         function isUnitActive(unit) {
-            if (!state.isVerifiedWallet) return false;
+            if (!isWalletActuallyConnected() || !state.isVerifiedWallet) return false;
             if (unit.holdReq <= 0) return true;
             return state.walletHold >= unit.holdReq;
+        }
+
+        function hasAnyActiveGear() {
+            return isWalletActuallyConnected() && !!state.isVerifiedWallet && crewUnits.some(u => isUnitActive(u));
+        }
+
+        function getStorageCap() {
+            const rate = getDailyRate();
+            if (rate > 0) return rate;
+            return Math.max(120, Number(state.miningStorageCap) || 120);
+        }
+
+        function ensureMiningCycleInitialized() {
+            const now = Date.now();
+            const cycle = readPersistedMiningCycle();
+            if (!hasAnyActiveGear()) {
+                return cycle;
+            }
+            const cap = getStorageCap();
+            state.miningStorageCap = cap;
+            if (!cycle.startAt || cycle.endsAt <= cycle.startAt || now >= cycle.endsAt) {
+                const carry = Math.min(cap, Math.max(0, Number(state.unclaimed) || 0));
+                const nextStart = now;
+                const nextEnds = now + MINING_CYCLE_MS;
+                persistMiningCycle(nextStart, nextEnds, carry);
+                return { startAt: nextStart, endsAt: nextEnds, baseUnclaimed: carry };
+            }
+            return cycle;
+        }
+
+        function getRemainingMiningCycleMs() {
+            if (!hasAnyActiveGear()) return MINING_CYCLE_MS;
+            const cycle = ensureMiningCycleInitialized();
+            return Math.max(0, cycle.endsAt - Date.now());
+        }
+
+        function applyOfflineMiningProgress() {
+            const now = Date.now();
+            if (!hasAnyActiveGear()) {
+                state.lastTick = now;
+                return;
+            }
+            const rate = getDailyRate();
+            const cap = getStorageCap();
+            state.miningStorageCap = cap;
+            const cycle = ensureMiningCycleInitialized();
+            const elapsedMs = Math.max(0, Math.min(now, cycle.endsAt) - cycle.startAt);
+            const cycleFraction = elapsedMs / MINING_CYCLE_MS;
+            const computed = Math.min(cap, cycle.baseUnclaimed + cycleFraction * rate);
+            state.unclaimed = Math.min(cap, Math.max(Number(state.unclaimed) || 0, computed));
+            state.lastTick = now;
         }
 
         function formatUsdPrice(val) {
@@ -3170,95 +3446,116 @@
         async function fetchSlrMarketData(silent = false) {
             if (isFetchingMarket) return;
             isFetchingMarket = true;
+            const refreshBtn = document.getElementById("chart-refresh-btn");
+            if (refreshBtn && !silent) refreshBtn.classList.add("spinning");
+
             try {
-                const [stonAssetRes, stonPoolsRes, tonApiRatesRes, dsRes] = await Promise.allSettled([
-                    fetch(`https://api.ston.fi/v1/assets/${slrTokenAddress}`),
-                    fetch(`https://api.ston.fi/v1/pools`),
-                    fetch(`https://tonapi.io/v2/rates?tokens=${slrTokenAddress},${nativeTonAddress}&currencies=usd,ton`),
-                    fetch(`https://api.dexscreener.com/latest/dex/tokens/${slrTokenAddress}`)
-                ]);
+                let priceUsd = marketState.priceUsd || 0;
+                let priceTon = marketState.priceTon || 0;
+                let tonUsd = 0;
+                let change24h = marketState.change24h || 0;
+                let volume24h = marketState.volume24h || 0;
+                let liquidityUsd = marketState.liquidityUsd || 0;
+                let poolAddress = marketState.poolAddress || "";
+                let dsPairUrl = marketState.dsPairUrl || "";
+                let foundPool = marketState.hasPoolData || false;
 
-                let priceUsd = 0, priceTon = 0, tonUsd = 0, change24h = 0, volume24h = 0, liquidityUsd = 0;
-                let poolAddress = "", dsPairUrl = "", foundPool = false;
+                const applyFastUpdate = () => {
+                    if (priceTon > 0 && priceUsd === 0 && tonUsd > 0) priceUsd = priceTon * tonUsd;
+                    else if (priceUsd > 0 && priceTon === 0 && tonUsd > 0) priceTon = priceUsd / tonUsd;
+                    marketState.priceUsd = priceUsd;
+                    marketState.priceTon = priceTon;
+                    marketState.change24h = change24h;
+                    marketState.volume24h = volume24h;
+                    marketState.liquidityUsd = liquidityUsd;
+                    marketState.poolAddress = poolAddress;
+                    marketState.dsPairUrl = dsPairUrl;
+                    marketState.hasPoolData = foundPool;
+                    marketState.lastUpdated = Date.now();
+                    if (priceUsd > 0) recordLocalPriceSnapshot(priceUsd);
+                    renderChartView();
+                };
 
-                if (stonAssetRes.status === "fulfilled" && stonAssetRes.value.ok) {
-                    const assetJson = await stonAssetRes.value.json();
-                    const asset = assetJson?.asset || assetJson;
-                    if (asset) {
-                        priceUsd = Number(asset.dex_price_usd) || Number(asset.third_party_price_usd) || 0;
-                        if (priceUsd > 0) foundPool = true;
-                    }
-                }
-
-                if (stonPoolsRes.status === "fulfilled" && stonPoolsRes.value.ok) {
-                    const poolsJson = await stonPoolsRes.value.json();
-                    const poolList = poolsJson?.pool_list || [];
-                    const slrPool = poolList.find(p => p.token0_address === slrTokenAddress || p.token1_address === slrTokenAddress);
-                    if (slrPool) {
-                        foundPool = true;
-                        poolAddress = slrPool.address || "";
-                        liquidityUsd = Number(slrPool.lp_total_supply_usd) || 0;
-                        volume24h = Number(slrPool.volume_24h_usd) || 0;
-                        const isToken0Slr = slrPool.token0_address === slrTokenAddress;
-                        const slrReserveRaw = Number(isToken0Slr ? slrPool.reserve0 : slrPool.reserve1) || 0;
-                        const otherReserveRaw = Number(isToken0Slr ? slrPool.reserve1 : slrPool.reserve0) || 0;
-                        const otherAddr = isToken0Slr ? slrPool.token1_address : slrPool.token0_address;
-                        if (slrReserveRaw > 0 && otherReserveRaw > 0 && otherAddr === nativeTonAddress) {
-                            priceTon = otherReserveRaw / slrReserveRaw;
+                const pStonAsset = fetch(`https://api.ston.fi/v1/assets/${slrTokenAddress}`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(json => {
+                        const asset = json?.asset || json;
+                        if (asset) {
+                            const p = Number(asset.dex_price_usd) || Number(asset.third_party_price_usd) || 0;
+                            if (p > 0) {
+                                priceUsd = p;
+                                foundPool = true;
+                                applyFastUpdate();
+                            }
                         }
-                    }
-                }
+                    }).catch(() => {});
 
-                if (tonApiRatesRes.status === "fulfilled" && tonApiRatesRes.value.ok) {
-                    const ratesJson = await tonApiRatesRes.value.json();
-                    const rates = ratesJson?.rates || {};
-                    const slrRate = rates[slrTokenAddress];
-                    const tonRate = rates[nativeTonAddress];
-                    if (tonRate?.prices?.USD) tonUsd = Number(tonRate.prices.USD) || 0;
-                    if (slrRate) {
-                        if (!priceUsd && slrRate.prices?.USD) priceUsd = Number(slrRate.prices.USD) || 0;
-                        if (!priceTon && slrRate.prices?.TON) priceTon = Number(slrRate.prices.TON) || 0;
-                        if (slrRate.diff_24h?.USD) {
-                            const parsedDiff = parseFloat(String(slrRate.diff_24h.USD).replace("%", "").replace("−", "-"));
-                            if (Number.isFinite(parsedDiff)) change24h = parsedDiff;
+                const pDs = fetch(`https://api.dexscreener.com/latest/dex/tokens/${slrTokenAddress}`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(json => {
+                        const pairs = json?.pairs || [];
+                        const bestPair = pairs.find(p => p.dexId === "stonfi") || pairs[0];
+                        if (bestPair) {
+                            foundPool = true;
+                            if (Number(bestPair.priceUsd) > 0) priceUsd = priceUsd || Number(bestPair.priceUsd);
+                            if (Number(bestPair.priceNative) > 0) priceTon = priceTon || Number(bestPair.priceNative);
+                            if (bestPair.priceChange?.h24 !== undefined) change24h = Number(bestPair.priceChange.h24) ?? change24h;
+                            if (Number(bestPair.volume?.h24) > 0) volume24h = Math.max(volume24h, Number(bestPair.volume.h24));
+                            if (Number(bestPair.liquidity?.usd) > 0) liquidityUsd = Math.max(liquidityUsd, Number(bestPair.liquidity.usd));
+                            if (bestPair.pairAddress) poolAddress = poolAddress || bestPair.pairAddress;
+                            if (bestPair.url) dsPairUrl = bestPair.url;
+                            applyFastUpdate();
                         }
-                    }
-                }
+                    }).catch(() => {});
 
-                if (dsRes.status === "fulfilled" && dsRes.value.ok) {
-                    const dsJson = await dsRes.value.json();
-                    const pairs = dsJson?.pairs || [];
-                    const bestPair = pairs.find(p => p.dexId === "stonfi") || pairs[0];
-                    if (bestPair) {
-                        foundPool = true;
-                        priceUsd = priceUsd || Number(bestPair.priceUsd) || 0;
-                        priceTon = priceTon || Number(bestPair.priceNative) || 0;
-                        change24h = Number(bestPair.priceChange?.h24) ?? change24h;
-                        volume24h = volume24h || Number(bestPair.volume?.h24) || 0;
-                        liquidityUsd = liquidityUsd || Number(bestPair.liquidity?.usd) || 0;
-                        poolAddress = poolAddress || bestPair.pairAddress || "";
-                        dsPairUrl = bestPair.url || "";
-                    }
-                }
+                const pTonApi = fetch(`https://tonapi.io/v2/rates?tokens=${slrTokenAddress},${nativeTonAddress}&currencies=usd,ton`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(json => {
+                        const rates = json?.rates || {};
+                        const slrRate = rates[slrTokenAddress];
+                        const tonRate = rates[nativeTonAddress];
+                        if (tonRate?.prices?.USD) tonUsd = Number(tonRate.prices.USD) || 0;
+                        if (slrRate) {
+                            if (!priceUsd && slrRate.prices?.USD) priceUsd = Number(slrRate.prices.USD) || 0;
+                            if (!priceTon && slrRate.prices?.TON) priceTon = Number(slrRate.prices.TON) || 0;
+                            if (slrRate.diff_24h?.USD) {
+                                const parsedDiff = parseFloat(String(slrRate.diff_24h.USD).replace("%", "").replace("−", "-"));
+                                if (Number.isFinite(parsedDiff)) change24h = parsedDiff;
+                            }
+                            applyFastUpdate();
+                        }
+                    }).catch(() => {});
 
-                if (priceTon > 0 && priceUsd === 0 && tonUsd > 0) priceUsd = priceTon * tonUsd;
-                else if (priceUsd > 0 && priceTon === 0 && tonUsd > 0) priceTon = priceUsd / tonUsd;
+                const pStonPoolFast = fetch(`https://api.ston.fi/v1/pools?search=${encodeURIComponent(slrTokenAddress)}`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(json => {
+                        const poolList = json?.pool_list || [];
+                        const slrPool = poolList.find(p => p.token0_address === slrTokenAddress || p.token1_address === slrTokenAddress);
+                        if (slrPool) {
+                            foundPool = true;
+                            poolAddress = slrPool.address || poolAddress;
+                            liquidityUsd = Math.max(liquidityUsd, Number(slrPool.lp_total_supply_usd) || 0);
+                            volume24h = Math.max(volume24h, Number(slrPool.volume_24h_usd) || 0);
+                            const isToken0Slr = slrPool.token0_address === slrTokenAddress;
+                            const slrReserveRaw = Number(isToken0Slr ? slrPool.reserve0 : slrPool.reserve1) || 0;
+                            const otherReserveRaw = Number(isToken0Slr ? slrPool.reserve1 : slrPool.reserve0) || 0;
+                            const otherAddr = isToken0Slr ? slrPool.token1_address : slrPool.token0_address;
+                            if (slrReserveRaw > 0 && otherReserveRaw > 0 && otherAddr === nativeTonAddress) {
+                                priceTon = otherReserveRaw / slrReserveRaw;
+                            }
+                            applyFastUpdate();
+                        }
+                    }).catch(() => {});
 
-                marketState.priceUsd = priceUsd;
-                marketState.priceTon = priceTon;
-                marketState.change24h = change24h;
-                marketState.volume24h = volume24h;
-                marketState.liquidityUsd = liquidityUsd;
-                marketState.poolAddress = poolAddress;
-                marketState.dsPairUrl = dsPairUrl;
-                marketState.hasPoolData = foundPool;
-                marketState.lastUpdated = Date.now();
+                await Promise.allSettled([pStonAsset, pDs, pTonApi, pStonPoolFast]);
 
-                if (priceUsd > 0) recordLocalPriceSnapshot(priceUsd);
-
+                applyFastUpdate();
                 await fetchCandlesForPool(poolAddress, marketState.timeframe, priceUsd, change24h);
                 renderChartView();
                 drawChartCanvas();
+                if (!silent) {
+                    showTransientMessage(state.lang === "fa" ? "✅ اطلاعات چارت به‌روزرسانی شد." : "✅ Live chart updated.");
+                }
             } catch (err) {
                 marketState.points = buildCleanTrendSeries(marketState.priceUsd, marketState.change24h, marketState.timeframe);
                 renderChartView();
@@ -3268,6 +3565,9 @@
                 }
             } finally {
                 isFetchingMarket = false;
+                if (refreshBtn) {
+                    setTimeout(() => refreshBtn.classList.remove("spinning"), 300);
+                }
             }
         }
 
@@ -3519,29 +3819,42 @@
                 const tgUser = window.Telegram.WebApp.initDataUnsafe.user;
                 if (tgUser) {
                     const fullName = (tgUser.first_name || "User") + (tgUser.last_name ? " " + tgUser.last_name : "");
+                    const nextUid = String(tgUser.id || state.telegramId || "guest_default");
+                    const isAccountSwitch = state.telegramId && String(state.telegramId) !== nextUid;
+                    if (isAccountSwitch) {
+                        state = createDefaultState(nextUid, fullName, "");
+                    }
                     state.userName = fullName;
-                    state.telegramId = String(tgUser.id || state.telegramId);
+                    state.telegramId = nextUid;
                     state.photoUrl = (tgUser.photo_url && String(tgUser.photo_url).trim()) ? String(tgUser.photo_url).trim() : "";
                 }
                 const startParam = window.Telegram.WebApp.initDataUnsafe.start_param;
-                if (startParam && !localStorage.getItem("solaris_empire_ref_done")) {
+                const refDoneKey = scopedKey("solaris_empire_ref_done", state.telegramId);
+                if (startParam && !localStorage.getItem(refDoneKey)) {
                     state.refCount += 1;
                     state.refPending += 100;
                     state.refEarned += 100;
-                    localStorage.setItem("solaris_empire_ref_done", "1");
+                    localStorage.setItem(refDoneKey, "1");
                 }
             }
             applyAvatarToElements(state.photoUrl);
         }
 
         function loadState() {
-            const raw = localStorage.getItem("solaris_empire_slr_state_v1");
+            const uid = String(state.telegramId || "guest_default");
+            const freshBase = createDefaultState(uid, state.userName, state.photoUrl);
+            const raw = localStorage.getItem(scopedKey(STATE_STORAGE_BASE_KEY, uid));
             if (raw) {
                 try {
                     const parsed = JSON.parse(raw);
-                    state = { ...state, ...parsed };
-                } catch (e) {}
+                    state = { ...freshBase, ...parsed, telegramId: uid };
+                } catch (e) {
+                    state = freshBase;
+                }
+            } else {
+                state = freshBase;
             }
+
             const tgPhoto = window.Telegram?.WebApp?.initDataUnsafe?.user?.photo_url;
             if (tgPhoto && String(tgPhoto).trim() && !String(tgPhoto).includes("dicebear.com")) {
                 state.photoUrl = String(tgPhoto).trim();
@@ -3554,13 +3867,17 @@
             state.lastDailyClaim = dailyInfo.lastDailyClaim;
             syncDailyStreakProgress();
 
-            const verifyRec = readPersistedVerifyRecord(state.telegramId, state.lastWalletAddress);
-            state.walletVerifyStatus = verifyRec.status;
-            if (verifyRec.status === "verified" || readPersistedVerifiedWallet(state.telegramId, state.lastWalletAddress)) {
-                state.isVerifiedWallet = true;
-                state.walletVerifyStatus = "verified";
+            const connectedNow = isWalletActuallyConnected();
+            const currentAddr = connectedNow ? getExactConnectedWalletAddress() : "";
+            if (!connectedNow) {
+                state.walletHold = 0;
+                state.isVerifiedWallet = false;
+                state.walletVerifyStatus = "none";
+            } else {
+                const verifyRec = readPersistedVerifyRecord(uid, currentAddr);
+                state.walletVerifyStatus = verifyRec.status;
+                state.isVerifiedWallet = verifyRec.status === "verified";
             }
-            hydrateVerifyStateFromCloud(() => renderAll());
 
             if (state.photoUrl && String(state.photoUrl).includes("dicebear.com")) state.photoUrl = "";
             if (state.lang === "en" || state.lang === "en-gb") state.lang = "en-us";
@@ -3568,6 +3885,7 @@
             reNormalizeAllSavedAddresses();
             if (!Array.isArray(state.openedXTasks)) state.openedXTasks = [];
             if (!state.submittedXLinks || typeof state.submittedXLinks !== "object") state.submittedXLinks = {};
+            state.claimedHoldTiers = readPersistedHoldTiers(uid);
 
             state.completedTasks = (state.completedTasks || []).filter(id => {
                 if (id === "mmix") return false;
@@ -3575,40 +3893,50 @@
                 if ((id === "invite_friends_task" || id === "share_story") && state.refCount <= 0) return false;
                 return true;
             });
-            const now = Date.now();
-            const sec = Math.max(0, (now - state.lastTick) / 1000);
-            if (state.isVerifiedWallet) {
-                state.unclaimed = Math.min(STORAGE_CAP_SLR, state.unclaimed + sec * (getDailyRate() / 86400));
+
+            syncHoldCrewUnlocks();
+
+            const savedCycle = readPersistedMiningCycle();
+            if (hasAnyActiveGear() && (!savedCycle.startAt || savedCycle.endsAt <= savedCycle.startAt)) {
+                const now = Date.now();
+                persistMiningCycle(now, now + MINING_CYCLE_MS, Math.max(0, Number(state.unclaimed) || 0));
             }
-            state.lastTick = now;
-            if (state.lastTxHash) {
-                document.getElementById("buy-tx-hash-input").value = state.lastTxHash;
-            }
+
+            applyOfflineMiningProgress();
+
+            document.getElementById("buy-tx-hash-input").value = state.lastTxHash || "";
             applyAvatarToElements(state.photoUrl);
+
+            hydrateVerifyStateFromCloud(() => {
+                hydrateCoreStateFromCloud(() => renderAll());
+            });
         }
 
-        function saveState() {
+        function saveState(forceCloud = false) {
+            const uid = String(state.telegramId || "guest_default");
             state.lastTick = Date.now();
             const safeCooldown = readPersistedSpinCooldownUntil();
             state.spinCooldownUntil = safeCooldown;
             const dailyInfo = readPersistedDailyReward();
             state.streak = dailyInfo.streak;
             state.lastDailyClaim = dailyInfo.lastDailyClaim;
-            if (state.isVerifiedWallet) {
-                persistVerifiedWallet(true, state.lastWalletAddress);
+            state.claimedHoldTiers = readPersistedHoldTiers(uid);
+            if (hasAnyActiveGear()) {
+                ensureMiningCycleInitialized();
             }
             try {
-                localStorage.setItem(SPIN_COOLDOWN_STORAGE_KEY, String(safeCooldown));
-                localStorage.setItem(DAILY_REWARD_STORAGE_KEY, JSON.stringify({
+                localStorage.setItem(scopedKey(SPIN_COOLDOWN_STORAGE_KEY, uid), String(safeCooldown));
+                localStorage.setItem(scopedKey(DAILY_REWARD_STORAGE_KEY, uid), JSON.stringify({
                     streak: dailyInfo.streak,
                     lastDailyClaim: dailyInfo.lastDailyClaim
                 }));
-                localStorage.setItem("solaris_empire_slr_state_v1", JSON.stringify(state));
+                localStorage.setItem(scopedKey(STATE_STORAGE_BASE_KEY, uid), JSON.stringify(state));
             } catch (e) {}
+            persistCoreStateToCloud(forceCloud);
         }
 
         function getDailyRate() {
-            if (!state.isVerifiedWallet) return 0;
+            if (!isWalletActuallyConnected() || !state.isVerifiedWallet) return 0;
             return crewUnits.filter(u => isUnitActive(u)).reduce((acc, u) => acc + u.daily, 0);
         }
 
@@ -3622,7 +3950,7 @@
 
         function isWithdrawUnlocked() {
             return (
-                !!tonConnectUI.connected &&
+                isWalletActuallyConnected() &&
                 !!state.isVerifiedWallet &&
                 state.walletHold >= MIN_HOLD_SLR &&
                 state.balance >= MIN_WITHDRAW_SLR
@@ -3630,7 +3958,7 @@
         }
 
         async function refreshWalletBalanceFromCard() {
-            if (!tonConnectUI.connected || !tonConnectUI.account?.address) {
+            if (!isWalletActuallyConnected() || !getExactConnectedWalletAddress()) {
                 showTransientMessage(t("toastConnectWalletFirst"));
                 return;
             }
@@ -3649,10 +3977,11 @@
         }
 
         async function fetchRealOnchainSlrHold(silent = false) {
-            if (!tonConnectUI.connected || !tonConnectUI.account?.address) {
+            const rawConnectedAddr = tonConnectUI?.account?.address || "";
+            if (!isWalletActuallyConnected() || !rawConnectedAddr) {
                 state.walletHold = 0;
                 syncHoldCrewUnlocks();
-                saveState();
+                saveState(true);
                 renderAll();
                 if (!silent) showTransientMessage(t("toastConnectWalletFirst"));
                 return;
@@ -3662,7 +3991,6 @@
             renderAll();
 
             try {
-                const rawConnectedAddr = tonConnectUI.account.address;
                 const formattedConnectedAddr = formatTonAddressToUQ(rawConnectedAddr);
                 const ownerAddress = encodeURIComponent(rawConnectedAddr);
                 const jettonMaster = encodeURIComponent(slrTokenAddress);
@@ -3673,7 +4001,7 @@
                     state.walletHold = 0;
                     state.lastWalletAddress = formattedConnectedAddr;
                     syncHoldCrewUnlocks();
-                    saveState();
+                    saveState(true);
                     renderAll();
                     if (!silent) {
                         showTransientMessage(
@@ -3704,7 +4032,7 @@
                     state.pendingBuyVerify = false;
                     state.balance += 500;
                 }
-                saveState();
+                saveState(true);
                 renderAll();
 
                 if (!silent) {
@@ -3743,7 +4071,7 @@
                 return;
             }
             state.lastTxHash = tx;
-            saveState();
+            saveState(true);
             renderAll();
             fetchRealOnchainSlrHold(false);
         }
@@ -3791,6 +4119,10 @@
             if (target) target.classList.add("active");
             if (dock) dock.classList.add("active");
             syncSpinScreenLockState();
+            if (name === "upgrade") {
+                applyOfflineMiningProgress();
+                renderAll();
+            }
             if (name === "spin") renderSpinView();
             if (name === "earn") renderDailyRewardCard();
             if (name === "chart") {
@@ -3817,9 +4149,15 @@
             const addr = getExactConnectedWalletAddress();
             const persisted = readPersistedVerifyRecord(state.telegramId, addr);
 
+            if (!isWalletActuallyConnected() || !addr) {
+                showTransientMessage(t("toastConnectWalletFirst"));
+                return;
+            }
+
             if (state.isVerifiedWallet || persisted.status === "verified") {
                 persistVerifyRecord("verified", addr, persisted.txHash || "");
-                saveState();
+                ensureMiningCycleInitialized();
+                saveState(true);
                 renderAll();
                 showTransientMessage(
                     state.lang === "fa"
@@ -3839,14 +4177,9 @@
                 return;
             }
 
-            if (!tonConnectUI.connected || !addr) {
-                showTransientMessage(t("toastConnectWalletFirst"));
-                return;
-            }
-
             const nanoTon = Math.floor(WALLET_VERIFY_TON * 1e9).toString();
             persistVerifyRecord("pending", addr, "");
-            saveState();
+            saveState(true);
             renderAll();
 
             try {
@@ -3857,24 +4190,26 @@
                 if (res) {
                     const txBoc = typeof res?.boc === "string" ? res.boc.slice(0, 64) : "";
                     persistVerifyRecord("verified", addr, txBoc);
-                    state.lastTick = Date.now();
                     await fetchRealOnchainSlrHold(true);
                     syncHoldCrewUnlocks();
-                    saveState();
+                    const now = Date.now();
+                    persistMiningCycle(now, now + MINING_CYCLE_MS, Math.max(0, Number(state.unclaimed) || 0));
+                    state.lastTick = now;
+                    saveState(true);
                     renderAll();
                     showTransientMessage(
                         state.lang === "fa"
-                            ? "✅ تایید ولت (0.1 TON) انجام شد و استخراج فعال گردید!"
-                            : "✅ Wallet verified (0.1 TON) and mining activated!"
+                            ? "✅ تایید ولت (0.1 TON) انجام شد و استخراج ۲۴ ساعته فعال گردید!"
+                            : "✅ Wallet verified (0.1 TON) and 24h mining activated!"
                     );
                 } else {
                     persistVerifyRecord("none", addr, "");
-                    saveState();
+                    saveState(true);
                     renderAll();
                 }
             } catch (err) {
                 persistVerifyRecord("none", addr, "");
-                saveState();
+                saveState(true);
                 renderAll();
                 showTransientMessage(
                     state.lang === "fa"
@@ -3885,19 +4220,28 @@
         }
 
         function claimMinedSlr() {
-            if (!state.isVerifiedWallet) {
-                showTransientMessage(t("toastClaimNotVerified"), 3000);
-                return;
-            }
+            applyOfflineMiningProgress();
             if (state.unclaimed <= 0) {
                 showTransientMessage(t("toastNothingToClaim"));
                 return;
             }
-            state.balance += state.unclaimed;
+            const claimedAmt = state.unclaimed;
+            state.balance += claimedAmt;
             state.unclaimed = 0;
-            saveState();
+            const now = Date.now();
+            if (hasAnyActiveGear()) {
+                persistMiningCycle(now, now + MINING_CYCLE_MS, 0);
+            } else {
+                persistMiningCycle(0, 0, 0);
+            }
+            state.lastTick = now;
+            saveState(true);
             renderAll();
-            showTransientMessage(t("toastClaimSuccess"));
+            showTransientMessage(
+                state.lang === "fa"
+                    ? `✅ ${formatNum(claimedAmt)} SLR به موجودی اصلی اضافه شد.`
+                    : `✅ ${formatNum(claimedAmt)} SLR added to main balance.`
+            );
         }
 
         function handleCrewButtonClick(id) {
@@ -3905,7 +4249,7 @@
             if (!unit) return;
             const unitName = t("crewNames")[id] || ("Unit " + id);
 
-            if (!state.isVerifiedWallet) {
+            if (!isWalletActuallyConnected() || !state.isVerifiedWallet) {
                 showTransientMessage(t("toastVerifyRequired"), 2800);
                 return;
             }
@@ -3941,7 +4285,7 @@
 
             state.balance += bonus;
             persistDailyReward(nextStreak, now);
-            saveState();
+            saveState(true);
             renderAll();
             showTransientMessage(
                 state.lang === "fa"
@@ -3989,7 +4333,7 @@
             state.submittedXLinks[taskId] = rawLink;
             state.completedTasks.push(taskId);
             state.balance += taskMeta.reward;
-            saveState();
+            saveState(true);
             renderAll();
             showTransientMessage(
                 state.lang === "fa"
@@ -4008,7 +4352,7 @@
                 if (taskMeta.targetUrl) openExternalUrl(taskMeta.targetUrl);
                 if (!state.openedXTasks.includes(taskId)) {
                     state.openedXTasks.push(taskId);
-                    saveState();
+                    saveState(true);
                 }
                 renderAll();
                 const focusInput = document.getElementById("x-link-input-" + taskId);
@@ -4033,7 +4377,7 @@
                 }
                 state.completedTasks.push(taskId);
                 state.balance += taskMeta.reward;
-                saveState();
+                saveState(true);
                 renderAll();
                 showTransientMessage(state.lang === "fa" ? `✅ +${formatNum(taskMeta.reward)} SLR اضافه شد.` : `✅ +${formatNum(taskMeta.reward)} SLR added.`);
             }
@@ -4042,6 +4386,12 @@
         function claimHoldTier(target) {
             const tier = holdTiers.find(x => x.target === target);
             if (!tier) return;
+            const claimedList = readPersistedHoldTiers(state.telegramId);
+            if (claimedList.includes(target)) {
+                state.claimedHoldTiers = claimedList;
+                renderAll();
+                return;
+            }
             if (state.walletHold < tier.target) {
                 showTransientMessage(
                     state.lang === "fa"
@@ -4050,10 +4400,9 @@
                 );
                 return;
             }
-            if (state.claimedHoldTiers.includes(target)) return;
-            state.claimedHoldTiers.push(target);
+            persistHoldTiers([...claimedList, target]);
             state.balance += tier.reward;
-            saveState();
+            saveState(true);
             renderAll();
             showTransientMessage(state.lang === "fa" ? `✅ +${formatNum(tier.reward)} SLR اضافه شد.` : `✅ +${formatNum(tier.reward)} SLR added.`);
         }
@@ -4082,7 +4431,7 @@
             }
             state.balance += state.refPending;
             state.refPending = 0;
-            saveState();
+            saveState(true);
             renderAll();
             showTransientMessage(state.lang === "fa" ? "✅ پاداش دوست‌ها اضافه شد." : "✅ Referral rewards claimed.");
         }
@@ -4137,7 +4486,7 @@
         function submitSlrWithdraw() {
             const connectedAddress = formatTonAddressToUQ(getExactConnectedWalletAddress());
 
-            if (!tonConnectUI.connected || !connectedAddress) {
+            if (!isWalletActuallyConnected() || !connectedAddress) {
                 showTransientMessage(state.lang === "fa" ? "🔒 برداشت قفل است! ابتدا کیف‌پول Tonkeeper خود را وصل کنید." : "🔒 Withdrawal locked! Connect your Tonkeeper wallet first.");
                 return;
             }
@@ -4195,7 +4544,7 @@
             };
             state.withdrawHistory.unshift(withdrawRecord);
             document.getElementById("withdraw-slr-amount").value = "";
-            saveState();
+            saveState(true);
             sendWithdrawMessageToBotPv(withdrawRecord);
             renderAll();
             closeModal("wallet-modal");
@@ -4243,15 +4592,33 @@
             document.getElementById("info-modal").style.display = "flex";
         }
 
+        function renderMiningStorageAndTimer() {
+            const cap = getStorageCap();
+            const activeGear = hasAnyActiveGear();
+            const remMs = getRemainingMiningCycleMs();
+            const timerEl = document.getElementById("storage-24h-timer");
+            if (timerEl) {
+                timerEl.innerText = `⏱ ${activeGear ? formatCountdownHHMMSS(remMs) : "24:00:00"}`;
+            }
+            document.getElementById("claimable-slr").innerText = Number(state.unclaimed || 0).toFixed(4);
+            document.getElementById("storage-label").innerText = t("storageLabel");
+            document.getElementById("storage-text").innerText = `${formatNum(state.unclaimed)} / ${formatNum(cap)} SLR`;
+            document.getElementById("storage-bar").style.width = Math.min(100, (Number(state.unclaimed || 0) / cap) * 100) + "%";
+        }
+
+        let verified = false;
         function renderAll() {
             syncHoldCrewUnlocks();
             syncSpinScreenLockState();
+            const claimedHoldList = readPersistedHoldTiers(state.telegramId);
+            state.claimedHoldTiers = claimedHoldList;
+
+            const connected = isWalletActuallyConnected();
+            verified = connected && !!state.isVerifiedWallet;
             const daily = getDailyRate();
             const lvl = getLevel();
-            const connected = !!tonConnectUI.connected;
             const connectedAddress = formatTonAddressToUQ(getExactConnectedWalletAddress());
             const mainBal = getMainDisplayBalance();
-            const verified = !!state.isVerifiedWallet;
             const unlocked = isWithdrawUnlocked();
             const activeCount = verified ? crewUnits.filter(u => isUnitActive(u)).length : 0;
 
@@ -4270,12 +4637,16 @@
             document.getElementById("card-inapp-slr").innerText = formatNum(state.balance) + " SLR";
             document.getElementById("card-buy-btn").innerText = t("cardBuyBtn");
 
-            document.getElementById("mining-status-label").innerText = verified ? t("miningStatus") : t("miningPausedUnverified");
-            document.getElementById("claimable-slr").innerText = state.unclaimed.toFixed(4);
+            const statusEl = document.getElementById("mining-status-label");
+            if (activeCount > 0) {
+                statusEl.innerText = t("miningStatus");
+            } else if (!connected) {
+                statusEl.innerText = t("miningPausedDisconnected");
+            } else {
+                statusEl.innerText = t("miningPausedUnverified");
+            }
             document.getElementById("claim-daily-rate").innerText = "+" + formatNum(daily) + " " + t("perDay");
-            document.getElementById("storage-label").innerText = t("storageLabel");
-            document.getElementById("storage-text").innerText = `${formatNum(state.unclaimed)} / ${formatNum(STORAGE_CAP_SLR)} SLR`;
-            document.getElementById("storage-bar").style.width = Math.min(100, (state.unclaimed / STORAGE_CAP_SLR) * 100) + "%";
+            renderMiningStorageAndTimer();
             document.getElementById("claim-mined-btn").innerText = t("claimMined");
 
             document.getElementById("lbl-stat-level").innerText = t("statLevel");
@@ -4396,9 +4767,9 @@
             document.getElementById("onchain-hold-heading").innerText = t("onchainHeading");
             document.getElementById("onchain-hold-sub").innerText = t("onchainSub");
             document.getElementById("onchain-hold-tiers").innerHTML = holdTiers.map(tier => {
-                const eligible = state.walletHold >= tier.target;
-                const claimed = state.claimedHoldTiers.includes(tier.target);
-                const pct = Math.min(100, (state.walletHold / tier.target) * 100);
+                const claimed = claimedHoldList.includes(tier.target);
+                const eligible = claimed || state.walletHold >= tier.target;
+                const pct = claimed ? 100 : Math.min(100, (state.walletHold / tier.target) * 100);
                 return `
                     <div class="white-card solaris-glass-surface" style="margin-bottom:8px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -4407,7 +4778,7 @@
                                 <div style="font-size:11px; color:#bef264; font-weight:800; margin-top:2px;">+${formatNum(tier.reward)} SLR</div>
                                 <div class="hold-progress-track"><div class="hold-progress-fill" style="width:${pct}%"></div></div>
                             </div>
-                            <button type="button" class="task-action-pill solaris-glass-surface ${claimed ? "done" : ""}" onclick="claimHoldTier(${tier.target})">
+                            <button type="button" class="task-action-pill solaris-glass-surface ${claimed ? "done" : ""}" ${claimed ? "disabled" : ""} onclick="claimHoldTier(${tier.target})">
                                 ${claimed ? t("claimedBadge") : (eligible ? t("claimBtn") : `${formatNum(state.walletHold)}/${formatNum(tier.target)}`)}
                             </button>
                         </div>
@@ -4541,16 +4912,14 @@
         }
 
         setInterval(() => {
-            if (state.isVerifiedWallet) {
-                state.unclaimed = Math.min(STORAGE_CAP_SLR, state.unclaimed + getDailyRate() / 86400);
-            }
-            document.getElementById("claimable-slr").innerText = state.unclaimed.toFixed(4);
-            document.getElementById("storage-text").innerText = `${formatNum(state.unclaimed)} / ${formatNum(STORAGE_CAP_SLR)} SLR`;
-            document.getElementById("storage-bar").style.width = Math.min(100, (state.unclaimed / STORAGE_CAP_SLR) * 100) + "%";
+            applyOfflineMiningProgress();
+            renderMiningStorageAndTimer();
             if (isSpinTabCurrentlyActive()) renderSpinView();
             const earnView = document.getElementById("view-earn");
             if (earnView && earnView.classList.contains("active")) renderDailyRewardCard();
-            saveState();
+            try {
+                localStorage.setItem(scopedKey(STATE_STORAGE_BASE_KEY, state.telegramId), JSON.stringify(state));
+            } catch (e) {}
         }, 1000);
     </script>
 </body>
