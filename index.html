@@ -2017,6 +2017,7 @@
                 miningCycleEndsAt: 0,
                 miningBaseUnclaimed: 0,
                 walletHold: 0,
+                onchainHoldSyncedWallet: "",
                 lastWalletAddress: "",
                 lastTxHash: "",
                 ownedCrewIds: [],
@@ -2205,6 +2206,12 @@
             return !!(tonConnectUI && tonConnectUI.connected && (tonConnectUI.account?.address || state.lastWalletAddress));
         }
 
+        function hasLiveOnchainHoldForConnectedWallet() {
+            const addr = getExactConnectedWalletAddress();
+            if (!isWalletActuallyConnected() || !addr) return false;
+            return formatTonAddressToUQ(state.onchainHoldSyncedWallet || "") === addr;
+        }
+
         function makeVerifyKey(tgId, walletAddr) {
             const normAddr = formatTonAddressToUQ(walletAddr || "");
             return `${String(tgId || "anon")}::${normAddr}`;
@@ -2218,7 +2225,6 @@
                 if (!map || typeof map !== "object") return false;
                 const normAddr = formatTonAddressToUQ(walletAddr || "");
                 if (normAddr && map[makeVerifyKey(tgId, normAddr)] === true) return true;
-                if (tgId && map[`tg:${String(tgId)}`] === true) return true;
                 return false;
             } catch (e) {
                 return false;
@@ -2234,25 +2240,25 @@
                 const key = scopedKey(VERIFIED_WALLET_STORAGE_KEY, state.telegramId);
                 const raw = localStorage.getItem(key);
                 const map = raw ? JSON.parse(raw) : {};
-                if (isVer) {
-                    if (addr) map[makeVerifyKey(state.telegramId, addr)] = true;
-                    if (state.telegramId) map[`tg:${String(state.telegramId)}`] = true;
+                if (isVer && addr) {
+                    map[makeVerifyKey(state.telegramId, addr)] = true;
                 }
                 localStorage.setItem(key, JSON.stringify(map));
             } catch (e) {}
         }
 
+        /* اصلاح: ذخیره تسک‌های هولد فقط برای همین کاربر و فقط وقتی هولد واقعی در همان لحظه تایید شده */
         function readPersistedHoldTiers(tgId) {
             const id = String(tgId || state.telegramId || "guest_default");
-            const list = new Set(Array.isArray(state.claimedHoldTiers) ? state.claimedHoldTiers.map(Number) : []);
             try {
                 const raw = localStorage.getItem(scopedKey(HOLD_TIERS_STORAGE_KEY, id));
-                if (raw) {
-                    const arr = JSON.parse(raw);
-                    if (Array.isArray(arr)) arr.forEach(n => list.add(Number(n)));
-                }
-            } catch (e) {}
-            return Array.from(list).filter(n => n > 0).sort((a, b) => a - b);
+                if (!raw) return [];
+                const arr = JSON.parse(raw);
+                if (!Array.isArray(arr)) return [];
+                return Array.from(new Set(arr.map(Number).filter(n => n > 0))).sort((a, b) => a - b);
+            } catch (e) {
+                return [];
+            }
         }
 
         function persistHoldTiers(tiersArray) {
@@ -2326,9 +2332,8 @@
                         mcs: cycle.startAt,
                         mce: cycle.endsAt,
                         mbu: cycle.baseUnclaimed,
-                        w: isWalletActuallyConnected() ? (Number(state.walletHold) || 0) : 0,
                         ht: readPersistedHoldTiers(state.telegramId),
-                        ct: Array.isArray(state.completedTasks) ? state.completedTasks : [],
+                        ct: Array.isArray(state.completedTasks) ? state.completedTasks.filter(x => x !== "buy_slr") : [],
                         v: (isWalletActuallyConnected() && state.isVerifiedWallet) ? 1 : 0,
                         s: Number(state.streak) || 0,
                         ld: Number(state.lastDailyClaim) || 0
@@ -2345,6 +2350,7 @@
             }
         }
 
+        /* اصلاح: CloudStorage فقط با uid دقیق کاربر همگام می‌شود و هرگز hold یا completedTasks را بدون هولد واقعی تزریق نمی‌کند */
         function hydrateCoreStateFromCloud(callback) {
             const cloud = getTgCloudStorage();
             if (!cloud || !state.telegramId) {
@@ -2362,24 +2368,29 @@
                     if (!err && val) {
                         try {
                             const c = JSON.parse(val);
-                            if (c && typeof c === "object" && (!c.uid || String(c.uid) === expectedUid)) {
+                            if (c && typeof c === "object" && String(c.uid || "") === expectedUid) {
                                 if (typeof c.b === "number" && c.b > state.balance) state.balance = c.b;
                                 if (typeof c.u === "number" && c.u > state.unclaimed) state.unclaimed = c.u;
                                 if (c.mcs && c.mce && Number(c.mce) > Number(c.mcs)) {
                                     persistMiningCycle(Number(c.mcs), Number(c.mce), Number(c.mbu) || 0);
                                 }
-                                if (isWalletActuallyConnected() && typeof c.w === "number" && c.w > state.walletHold) {
-                                    state.walletHold = c.w;
-                                }
                                 if (Array.isArray(c.ht) && c.ht.length) {
-                                    persistHoldTiers([...readPersistedHoldTiers(expectedUid), ...c.ht]);
+                                    const validHoldTiers = c.ht.map(Number).filter(target => {
+                                        const tier = holdTiers.find(x => x.target === target);
+                                        return !!(tier && hasLiveOnchainHoldForConnectedWallet() && state.walletHold >= tier.target);
+                                    });
+                                    persistHoldTiers([...readPersistedHoldTiers(expectedUid), ...validHoldTiers]);
                                 }
                                 if (Array.isArray(c.ct) && c.ct.length) {
-                                    state.completedTasks = Array.from(new Set([...(state.completedTasks || []), ...c.ct]));
+                                    const cleanCloudTasks = c.ct.filter(x => x !== "buy_slr");
+                                    state.completedTasks = Array.from(new Set([...(state.completedTasks || []), ...cleanCloudTasks]));
                                 }
                                 if (c.v === 1 && isWalletActuallyConnected()) {
-                                    state.isVerifiedWallet = true;
-                                    state.walletVerifyStatus = "verified";
+                                    const addr = getExactConnectedWalletAddress();
+                                    if (addr && readPersistedVerifiedWallet(expectedUid, addr)) {
+                                        state.isVerifiedWallet = true;
+                                        state.walletVerifyStatus = "verified";
+                                    }
                                 }
                                 applyOfflineMiningProgress();
                                 if (typeof c.s === "number" && c.ld > (Number(state.lastDailyClaim) || 0)) {
@@ -2404,17 +2415,13 @@
 
         function readPersistedVerifyRecord(tgId, walletAddr) {
             const normAddr = formatTonAddressToUQ(walletAddr || "");
-            const keysToCheck = [
-                getVerifyStateKey(tgId, normAddr),
-                `tg:${String(tgId || state.telegramId || "")}`
-            ];
+            if (!normAddr) return { status: "none", txHash: "", updatedAt: 0 };
             try {
                 const raw = localStorage.getItem(scopedKey(WALLET_VERIFY_STATE_STORAGE_KEY, tgId));
                 const map = raw ? JSON.parse(raw) : {};
-                for (const k of keysToCheck) {
-                    if (k && map[k] && (map[k].status === "verified" || map[k].status === "pending")) {
-                        return map[k];
-                    }
+                const k = getVerifyStateKey(tgId, normAddr);
+                if (map[k] && (map[k].status === "verified" || map[k].status === "pending")) {
+                    return map[k];
                 }
             } catch (e) {}
             if (readPersistedVerifiedWallet(tgId, normAddr)) {
@@ -2440,19 +2447,18 @@
                 const raw = localStorage.getItem(key);
                 const map = raw && typeof JSON.parse(raw) === "object" ? JSON.parse(raw) : {};
                 if (addr) map[getVerifyStateKey(state.telegramId, addr)] = record;
-                if (state.telegramId) map[`tg:${String(state.telegramId)}`] = record;
                 localStorage.setItem(key, JSON.stringify(map));
             } catch (e) {}
 
-            if (status === "verified") {
+            if (status === "verified" && addr) {
                 persistVerifiedWallet(true, addr);
             }
 
             const cloud = getTgCloudStorage();
-            if (cloud && state.telegramId) {
+            if (cloud && state.telegramId && addr) {
                 const cloudKey = getScopedCloudKey("slr_v", state.telegramId);
                 try {
-                    cloud.setItem(cloudKey, JSON.stringify({ uid: String(state.telegramId), s: status, w: addr.slice(-10), t: record.updatedAt }), () => {});
+                    cloud.setItem(cloudKey, JSON.stringify({ uid: String(state.telegramId), s: status, w: addr, t: record.updatedAt }), () => {});
                 } catch (e) {}
             }
         }
@@ -2464,6 +2470,7 @@
                 return;
             }
             const expectedUid = String(state.telegramId);
+            const currentAddr = getExactConnectedWalletAddress();
             const cloudKey = getScopedCloudKey("slr_v", expectedUid);
             try {
                 cloud.getItem(cloudKey, (err, val) => {
@@ -2474,8 +2481,15 @@
                     if (!err && val) {
                         try {
                             const parsed = JSON.parse(val);
-                            if (parsed?.s === "verified" && (!parsed.uid || String(parsed.uid) === expectedUid)) {
-                                persistVerifyRecord("verified", state.lastWalletAddress);
+                            const cloudWallet = formatTonAddressToUQ(parsed?.w || "");
+                            if (
+                                parsed?.s === "verified" &&
+                                String(parsed.uid || "") === expectedUid &&
+                                cloudWallet &&
+                                currentAddr &&
+                                cloudWallet === currentAddr
+                            ) {
+                                persistVerifyRecord("verified", currentAddr);
                                 renderAll();
                             }
                         } catch (e) {}
@@ -2495,7 +2509,6 @@
         const MIN_WITHDRAW_SLR = 20000;
         const dailyRewards = [50, 100, 150, 200, 300, 400, 600];
 
-        /* 6 چرخ‌دنده دقیقاً طبق برنامه کاربر (جمع کل: 12,070 SLR/day) */
         const crewUnits = [
             { id: 1, daily: 120,  holdReq: 0 },
             { id: 2, daily: 350,  holdReq: 500 },
@@ -3196,15 +3209,19 @@
                 const nextAddr = formatTonAddressToUQ(rawAddr);
                 if (!wallet || !nextAddr) {
                     state.walletHold = 0;
+                    state.onchainHoldSyncedWallet = "";
                     state.lastWalletAddress = "";
                     state.isVerifiedWallet = false;
                     state.walletVerifyStatus = "none";
+                    state.completedTasks = (state.completedTasks || []).filter(id => id !== "buy_slr");
                     state.lastTick = Date.now();
                     syncHoldCrewUnlocks();
                     saveState(true);
                 } else {
                     if (state.lastWalletAddress && formatTonAddressToUQ(state.lastWalletAddress) !== nextAddr) {
                         state.walletHold = 0;
+                        state.onchainHoldSyncedWallet = "";
+                        state.completedTasks = (state.completedTasks || []).filter(id => id !== "buy_slr");
                     }
                     state.lastWalletAddress = nextAddr;
                     const rec = readPersistedVerifyRecord(state.telegramId, nextAddr);
@@ -3247,7 +3264,7 @@
             const set = new Set();
             if (isWalletActuallyConnected() && state.isVerifiedWallet) {
                 set.add(1);
-                if (state.walletHold > 0) {
+                if (hasLiveOnchainHoldForConnectedWallet() && state.walletHold > 0) {
                     crewUnits.forEach(u => {
                         if (state.walletHold >= u.holdReq) set.add(u.id);
                     });
@@ -3259,7 +3276,7 @@
         function isUnitActive(unit) {
             if (!isWalletActuallyConnected() || !state.isVerifiedWallet) return false;
             if (unit.holdReq <= 0) return true;
-            return state.walletHold >= unit.holdReq;
+            return hasLiveOnchainHoldForConnectedWallet() && state.walletHold >= unit.holdReq;
         }
 
         function hasAnyActiveGear() {
@@ -3871,12 +3888,17 @@
             const currentAddr = connectedNow ? getExactConnectedWalletAddress() : "";
             if (!connectedNow) {
                 state.walletHold = 0;
+                state.onchainHoldSyncedWallet = "";
                 state.isVerifiedWallet = false;
                 state.walletVerifyStatus = "none";
             } else {
                 const verifyRec = readPersistedVerifyRecord(uid, currentAddr);
                 state.walletVerifyStatus = verifyRec.status;
                 state.isVerifiedWallet = verifyRec.status === "verified";
+                if (formatTonAddressToUQ(state.onchainHoldSyncedWallet || "") !== currentAddr) {
+                    state.walletHold = 0;
+                    state.onchainHoldSyncedWallet = "";
+                }
             }
 
             if (state.photoUrl && String(state.photoUrl).includes("dicebear.com")) state.photoUrl = "";
@@ -3889,7 +3911,7 @@
 
             state.completedTasks = (state.completedTasks || []).filter(id => {
                 if (id === "mmix") return false;
-                if (id === "buy_slr" && state.walletHold < MIN_HOLD_SLR) return false;
+                if (id === "buy_slr" && (!hasLiveOnchainHoldForConnectedWallet() || state.walletHold < MIN_HOLD_SLR)) return false;
                 if ((id === "invite_friends_task" || id === "share_story") && state.refCount <= 0) return false;
                 return true;
             });
@@ -3952,6 +3974,7 @@
             return (
                 isWalletActuallyConnected() &&
                 !!state.isVerifiedWallet &&
+                hasLiveOnchainHoldForConnectedWallet() &&
                 state.walletHold >= MIN_HOLD_SLR &&
                 state.balance >= MIN_WITHDRAW_SLR
             );
@@ -3980,6 +4003,7 @@
             const rawConnectedAddr = tonConnectUI?.account?.address || "";
             if (!isWalletActuallyConnected() || !rawConnectedAddr) {
                 state.walletHold = 0;
+                state.onchainHoldSyncedWallet = "";
                 syncHoldCrewUnlocks();
                 saveState(true);
                 renderAll();
@@ -3999,7 +4023,9 @@
 
                 if (resp.status === 404) {
                     state.walletHold = 0;
+                    state.onchainHoldSyncedWallet = formattedConnectedAddr;
                     state.lastWalletAddress = formattedConnectedAddr;
+                    state.completedTasks = (state.completedTasks || []).filter(id => id !== "buy_slr");
                     syncHoldCrewUnlocks();
                     saveState(true);
                     renderAll();
@@ -4024,6 +4050,7 @@
                 const safeTokens = Number.isFinite(realTokens) && realTokens > 0 ? Math.floor(realTokens) : 0;
 
                 state.lastWalletAddress = formattedConnectedAddr;
+                state.onchainHoldSyncedWallet = formattedConnectedAddr;
                 state.walletHold = safeTokens;
                 syncHoldCrewUnlocks();
 
@@ -4031,6 +4058,8 @@
                     state.completedTasks.push("buy_slr");
                     state.pendingBuyVerify = false;
                     state.balance += 500;
+                } else if (safeTokens < MIN_HOLD_SLR) {
+                    state.completedTasks = (state.completedTasks || []).filter(id => id !== "buy_slr");
                 }
                 saveState(true);
                 renderAll();
@@ -4124,7 +4153,12 @@
                 renderAll();
             }
             if (name === "spin") renderSpinView();
-            if (name === "earn") renderDailyRewardCard();
+            if (name === "earn") {
+                renderDailyRewardCard();
+                if (isWalletActuallyConnected() && !hasLiveOnchainHoldForConnectedWallet()) {
+                    fetchRealOnchainSlrHold(true);
+                }
+            }
             if (name === "chart") {
                 drawChartCanvas();
                 fetchSlrMarketData(true);
@@ -4383,28 +4417,58 @@
             }
         }
 
-        function claimHoldTier(target) {
+        /* اصلاح اصلی: بررسی واقعی اتصال Tonkeeper + تایید ولت + استعلام آن‌چین همین ولت قبل از Claim تسک‌های هولد */
+        async function claimHoldTier(target) {
             const tier = holdTiers.find(x => x.target === target);
             if (!tier) return;
+
+            if (!isWalletActuallyConnected() || !getExactConnectedWalletAddress()) {
+                showTransientMessage(
+                    state.lang === "fa"
+                        ? "🔒 ابتدا کیف‌پول Tonkeeper را متصل کنید."
+                        : "🔒 Connect your Tonkeeper wallet first."
+                );
+                openWalletModal();
+                return;
+            }
+
+            if (!state.isVerifiedWallet) {
+                showTransientMessage(
+                    state.lang === "fa"
+                        ? "🔒 ابتدا تایید ولت (0.1 TON) را انجام دهید."
+                        : "🔒 Verify your wallet (0.1 TON) first."
+                );
+                openWalletModal();
+                return;
+            }
+
+            await fetchRealOnchainSlrHold(true);
+
             const claimedList = readPersistedHoldTiers(state.telegramId);
             if (claimedList.includes(target)) {
                 state.claimedHoldTiers = claimedList;
                 renderAll();
                 return;
             }
-            if (state.walletHold < tier.target) {
+
+            if (!hasLiveOnchainHoldForConnectedWallet() || state.walletHold < tier.target) {
                 showTransientMessage(
                     state.lang === "fa"
-                        ? `⚠️ موجودی تاییدشده ولت کمتر از ${formatNum(tier.target)} SLR است.`
-                        : `⚠️ Verified on-chain hold is below ${formatNum(tier.target)} SLR.`
+                        ? `🔒 در ولت متصل Tonkeeper حداقل ${formatNum(tier.target)} SLR هولد واقعی لازم است (موجودی فعلی: ${formatNum(state.walletHold)} SLR).`
+                        : `🔒 Real hold of ${formatNum(tier.target)} SLR required in connected Tonkeeper wallet (current: ${formatNum(state.walletHold)} SLR).`
                 );
                 return;
             }
+
             persistHoldTiers([...claimedList, target]);
             state.balance += tier.reward;
             saveState(true);
             renderAll();
-            showTransientMessage(state.lang === "fa" ? `✅ +${formatNum(tier.reward)} SLR اضافه شد.` : `✅ +${formatNum(tier.reward)} SLR added.`);
+            showTransientMessage(
+                state.lang === "fa"
+                    ? `✅ هولد واقعی تایید شد و +${formatNum(tier.reward)} SLR اضافه شد.`
+                    : `✅ Real hold verified & +${formatNum(tier.reward)} SLR added.`
+            );
         }
 
         function shareInviteLink() {
@@ -4498,7 +4562,7 @@
                 );
                 return;
             }
-            if (state.walletHold < MIN_HOLD_SLR) {
+            if (!hasLiveOnchainHoldForConnectedWallet() || state.walletHold < MIN_HOLD_SLR) {
                 showTransientMessage(
                     state.lang === "fa"
                         ? `🔒 برداشت قفل است! باید حداقل ${formatNum(MIN_HOLD_SLR)} SLR در ولت متصل هولد کنید.`
@@ -4614,6 +4678,7 @@
             state.claimedHoldTiers = claimedHoldList;
 
             const connected = isWalletActuallyConnected();
+            const liveHoldSynced = hasLiveOnchainHoldForConnectedWallet();
             verified = connected && !!state.isVerifiedWallet;
             const daily = getDailyRate();
             const lvl = getLevel();
@@ -4711,7 +4776,9 @@
             document.getElementById("community-tasks-heading").innerText = t("communityHeading");
             document.getElementById("community-tasks-list").innerHTML = communityTasks.map(taskMeta => {
                 const taskText = t("tasks")[taskMeta.id] || { title: taskMeta.id, desc: "", action: "Open" };
-                const done = state.completedTasks.includes(taskMeta.id);
+                const done = taskMeta.isBuy
+                    ? (connected && liveHoldSynced && state.walletHold >= MIN_HOLD_SLR && state.completedTasks.includes(taskMeta.id))
+                    : state.completedTasks.includes(taskMeta.id);
                 const isRefLocked = taskMeta.requiresRef && !done && state.refCount <= 0;
                 const isBuyPending = taskMeta.isBuy && !done && state.pendingBuyVerify;
                 const btnLabel = done
@@ -4768,8 +4835,21 @@
             document.getElementById("onchain-hold-sub").innerText = t("onchainSub");
             document.getElementById("onchain-hold-tiers").innerHTML = holdTiers.map(tier => {
                 const claimed = claimedHoldList.includes(tier.target);
-                const eligible = claimed || state.walletHold >= tier.target;
-                const pct = claimed ? 100 : Math.min(100, (state.walletHold / tier.target) * 100);
+                const liveHoldVal = (connected && liveHoldSynced) ? Number(state.walletHold || 0) : 0;
+                const eligible = claimed || (connected && verified && liveHoldSynced && liveHoldVal >= tier.target);
+                const pct = claimed ? 100 : Math.min(100, (liveHoldVal / tier.target) * 100);
+
+                let btnText = `${formatNum(liveHoldVal)}/${formatNum(tier.target)}`;
+                if (claimed) {
+                    btnText = t("claimedBadge");
+                } else if (!connected) {
+                    btnText = state.lang === "fa" ? "اتصال ولت" : "Connect";
+                } else if (!liveHoldSynced && isCheckingOnchain) {
+                    btnText = state.lang === "fa" ? "استعلام..." : "Checking...";
+                } else if (eligible) {
+                    btnText = t("claimBtn");
+                }
+
                 return `
                     <div class="white-card solaris-glass-surface" style="margin-bottom:8px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -4779,7 +4859,7 @@
                                 <div class="hold-progress-track"><div class="hold-progress-fill" style="width:${pct}%"></div></div>
                             </div>
                             <button type="button" class="task-action-pill solaris-glass-surface ${claimed ? "done" : ""}" ${claimed ? "disabled" : ""} onclick="claimHoldTier(${tier.target})">
-                                ${claimed ? t("claimedBadge") : (eligible ? t("claimBtn") : `${formatNum(state.walletHold)}/${formatNum(tier.target)}`)}
+                                ${btnText}
                             </button>
                         </div>
                     </div>
@@ -4893,7 +4973,7 @@
             } else {
                 alertBox.className = "alert-hold-box";
                 const c1 = verified ? "✓" : "✕";
-                const c2 = state.walletHold >= MIN_HOLD_SLR ? "✓" : "✕";
+                const c2 = (connected && liveHoldSynced && state.walletHold >= MIN_HOLD_SLR) ? "✓" : "✕";
                 const c3 = state.balance >= MIN_WITHDRAW_SLR ? "✓" : "✕";
                 alertBox.innerHTML = state.lang === "fa"
                     ? `🔒 برداشت قفل است! هر ۳ شرط باید کامل شوند:<br>` +
